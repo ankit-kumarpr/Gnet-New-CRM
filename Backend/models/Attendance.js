@@ -6,8 +6,8 @@ const shotSchema = new mongoose.Schema({
     longitude: { type: Number, required: true },
     accuracy: { type: Number, default: null },
     distanceMeters: { type: Number, required: true },
-    photoUrl: { type: String, required: true, trim: true },
-    photoPublicId: { type: String, required: true, trim: true },
+    photoUrl: { type: String, default: "", trim: true },
+    photoPublicId: { type: String, default: "", trim: true },
 }, { _id: false });
 
 const attendanceSchema = new mongoose.Schema({

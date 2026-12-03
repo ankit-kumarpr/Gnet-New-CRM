@@ -11,12 +11,22 @@ export function Attendance() {
   const [payload, setPayload] = useState(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [punching, setPunching] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const galleryRef = useRef(null);
 
   const load = async () => {
     const res = await api.get("/admin/attendance", { params: { scope: "mine", limit: 1 } });
     setPayload(res.data);
+  };
+
+  const clearPhoto = () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(null);
+    setPhotoPreview("");
+    if (galleryRef.current) galleryRef.current.value = "";
   };
 
   const stopCamera = () => {
@@ -33,6 +43,7 @@ export function Attendance() {
     return () => {
       cancelled = true;
       stopCamera();
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
     };
   }, []);
 
@@ -45,9 +56,66 @@ export function Attendance() {
   const punchedOut = Boolean(today?.punchOut);
   const action = !punchedIn ? "in" : !punchedOut ? "out" : "";
 
+  const getLocation = () => new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(Object.assign(new Error("Location not supported"), { code: 0 }));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0,
+    });
+  });
+
+  const setOptionalPhoto = (file) => {
+    if (!file) return;
+    if (!String(file.type || "").startsWith("image/")) {
+      toast.error("Choose a jpg, png, or webp image");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error("Photo must be 3 MB or smaller");
+      return;
+    }
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const punch = async () => {
+    if (!action) return;
+    if (!window.isSecureContext || !navigator.geolocation) {
+      toast.error("Punch needs location. Use the phone browser on this site.");
+      return;
+    }
+    try {
+      setPunching(true);
+      const pos = await getLocation();
+      const data = new FormData();
+      data.append("latitude", String(pos.coords.latitude));
+      data.append("longitude", String(pos.coords.longitude));
+      data.append("accuracy", String(pos.coords.accuracy || ""));
+      data.append("action", action);
+      if (photoFile) data.append("photo", photoFile, photoFile.name || "punch.jpg");
+      await api.post("/admin/attendance/punch", data);
+      toast.success(action === "in" ? "Punched in" : "Punched out");
+      stopCamera();
+      setCameraOn(false);
+      clearPhoto();
+      await load();
+    } catch (error) {
+      if (error.response) toast.error(error.response?.data?.message || "Punch failed");
+      else if (error.code === 1) toast.error("Allow location, then try again");
+      else toast.error("Could not read your location. Step outside and try again");
+    } finally {
+      setPunching(false);
+    }
+  };
+
   const startCamera = async () => {
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !navigator.geolocation) {
-      toast.error("Punch needs location and camera. Use the phone browser on this site.");
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      toast.error("Camera needs a secure browser on this site.");
       return;
     }
     try {
@@ -60,7 +128,7 @@ export function Attendance() {
     }
   };
 
-  const captureAndPunch = async () => {
+  const capturePhoto = async () => {
     const video = videoRef.current;
     if (!video?.videoWidth) {
       toast.error("Camera is not ready");
@@ -77,29 +145,9 @@ export function Attendance() {
       toast.error("Could not take the photo");
       return;
     }
-    try {
-      setPunching(true);
-      const pos = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
-      });
-      const data = new FormData();
-      data.append("photo", blob, "punch.jpg");
-      data.append("latitude", String(pos.coords.latitude));
-      data.append("longitude", String(pos.coords.longitude));
-      data.append("accuracy", String(pos.coords.accuracy || ""));
-      data.append("action", action);
-      await api.post("/admin/attendance/punch", data);
-      toast.success(action === "in" ? "Punched in" : "Punched out");
-      stopCamera();
-      setCameraOn(false);
-      await load();
-    } catch (error) {
-      if (error.response) toast.error(error.response?.data?.message || "Punch failed");
-      else if (error.code === 1) toast.error("Allow location, then try again");
-      else toast.error("Could not read your location. Step outside and try again");
-    } finally {
-      setPunching(false);
-    }
+    setOptionalPhoto(new File([blob], "punch.jpg", { type: "image/jpeg" }));
+    stopCamera();
+    setCameraOn(false);
   };
 
   return (
@@ -107,7 +155,9 @@ export function Attendance() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Attendance</h1>
-          <p className="mt-1 text-sm text-slate-500">Punch in and punch out with a live photo while you are inside the office range. One punch in and one punch out each day.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Punch with location. Photo is fully optional — skip it, take one, or pick from gallery.
+          </p>
         </div>
         <Link to="/dashboard/attendance-report" className="text-sm font-medium text-[#3569A8] hover:text-[#3569A8]">Attendance report</Link>
       </div>
@@ -117,7 +167,9 @@ export function Attendance() {
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Today</h2>
             <p className="mt-1 text-sm text-slate-500">
-              {payload?.officeReady ? `Office range is ${payload.radiusMeters} m. The photo is taken now, not chosen from the gallery.` : "Office location is not set yet. An admin can save it in Settings."}
+              {payload?.officeReady
+                ? `Office range is ${payload.radiusMeters} m. Location required. Photo optional.`
+                : "Office location is not set yet. An admin can save it in Settings."}
             </p>
             <dl className="mt-4 grid gap-3 sm:grid-cols-3">
               <div>
@@ -135,16 +187,49 @@ export function Attendance() {
             </dl>
           </div>
           {action && (
-            <Button type="button" onClick={startCamera} disabled={!payload?.officeReady || cameraOn || punching}>
-              {action === "in" ? "Punch in" : "Punch out"}
+            <Button type="button" onClick={punch} disabled={!payload?.officeReady || punching || cameraOn}>
+              {punching ? "Punching..." : action === "in" ? "Punch in" : "Punch out"}
             </Button>
           )}
         </div>
+
+        {action && payload?.officeReady && (
+          <div className="mt-4 max-w-md space-y-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4">
+            <p className="text-xs font-medium text-slate-600">Optional photo</p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={galleryRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => setOptionalPhoto(e.target.files?.[0] || null)}
+              />
+              <Button type="button" variant="outline" size="sm" disabled={punching || cameraOn} onClick={() => galleryRef.current?.click()}>
+                From gallery
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={punching || cameraOn} onClick={startCamera}>
+                Take photo
+              </Button>
+              {photoFile && (
+                <Button type="button" variant="ghost" size="sm" disabled={punching} onClick={clearPhoto}>
+                  Remove photo
+                </Button>
+              )}
+            </div>
+            {photoPreview && (
+              <img src={photoPreview} alt="Punch preview" className="aspect-[4/3] w-full rounded-lg object-cover" />
+            )}
+            {!photoFile && (
+              <p className="text-[11px] text-slate-500">No photo selected — you can still punch.</p>
+            )}
+          </div>
+        )}
+
         {cameraOn && (
           <div className="mt-4 max-w-md space-y-3">
             <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] w-full rounded-xl bg-slate-900 object-cover" />
             <div className="flex gap-2">
-              <Button type="button" onClick={captureAndPunch} disabled={punching}>{punching ? "Punching..." : "Take photo and punch"}</Button>
+              <Button type="button" onClick={capturePhoto} disabled={punching}>Use this photo</Button>
               <Button type="button" variant="outline" disabled={punching} onClick={() => { stopCamera(); setCameraOn(false); }}>Cancel</Button>
             </div>
           </div>

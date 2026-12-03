@@ -286,8 +286,7 @@ const punchAttendance = async (req, res, next) => {
         }
         const action = String(req.body?.action || "").trim();
         if (!["in", "out"].includes(action)) fail("Choose punch in or punch out");
-        if (!req.file) fail("Take a photo to punch");
-        if (!isImage(req.file.buffer)) fail("Punch photo must be a real jpg, png, or webp image");
+        if (req.file && !isImage(req.file.buffer)) fail("Punch photo must be a real jpg, png, or webp image");
 
         const point = readPoint(req.body || {});
         const office = await loadOffice();
@@ -297,9 +296,15 @@ const punchAttendance = async (req, res, next) => {
             fail(`You are ${Math.round(distance)} m from the office. Punch works inside ${office.radius} m`);
         }
 
-        const result = await uploadAttendancePhoto(req.file);
-        uploaded = { id: result.public_id, url: result.secure_url };
-        if (!uploaded.url || !uploaded.id) fail("Could not save the punch photo");
+        let photoUrl = "";
+        let photoPublicId = "";
+        if (req.file) {
+            const result = await uploadAttendancePhoto(req.file);
+            uploaded = { id: result.public_id, url: result.secure_url };
+            if (!uploaded.url || !uploaded.id) fail("Could not save the punch photo");
+            photoUrl = uploaded.url;
+            photoPublicId = uploaded.id;
+        }
 
         const shot = {
             at: new Date(),
@@ -307,8 +312,8 @@ const punchAttendance = async (req, res, next) => {
             longitude: point.longitude,
             accuracy: point.accuracy,
             distanceMeters: Math.round(distance),
-            photoUrl: uploaded.url,
-            photoPublicId: uploaded.id,
+            photoUrl,
+            photoPublicId,
         };
         const date = todayKey();
         let saved = null;
