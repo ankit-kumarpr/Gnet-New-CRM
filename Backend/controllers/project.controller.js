@@ -313,13 +313,54 @@ const createProject = async (req, res, next) => {
             serviceNames,
             ...projectFields
         } = fields;
-        const project = await Project.create({ ...projectFields, status: "START", createdBy: req.user._id });
+        const startDate = fields.startDate || new Date();
+        const deadline = fields.deadline || fields.eod;
+        const project = await Project.create({
+            ...projectFields,
+            status: "START",
+            createdBy: req.user._id,
+            startDate,
+            deadline: deadline || fields.eod,
+            deliveryEnabled: true,
+        });
         await syncProjectWorkPlans({
             project,
             fields: { ...fields, workPlans, serviceNames },
             userId: req.user._id,
             startDate: new Date(),
         });
+        try {
+            const { upsertDeliveryServices } = require("./projectDelivery.controller");
+            const deliveryRows = (fields.serviceAssignments || []).map((row) => ({
+                service: row.service,
+                employee: row.employee,
+                work: row.work,
+                eod: row.eod,
+                deadline: row.eod,
+                workType: row.workPlan?.mode === "PERCENT" ? "PERCENTAGE" : "QUANTITY",
+                target: row.workPlan?.mode === "PERCENT"
+                    ? 100
+                    : (row.workPlan?.deliverables || []).reduce((sum, d) => sum + Number(d.quantity || 0), 0),
+                tasks: row.workPlan?.mode === "PERCENT"
+                    ? (row.workPlan?.phases || []).map((phase) => ({
+                        title: phase.label || phase.key || "Phase",
+                        workType: "PERCENTAGE",
+                        target: Number(phase.percent || 0),
+                        assignee: row.employee,
+                        deadline: row.eod,
+                    }))
+                    : (row.workPlan?.deliverables || []).map((item) => ({
+                        title: item.label || item.key || "Deliverable",
+                        workType: "QUANTITY",
+                        target: Number(item.quantity || 0),
+                        assignee: row.employee,
+                        deadline: row.eod,
+                    })),
+            }));
+            if (deliveryRows.length) await upsertDeliveryServices(project, deliveryRows, req.user._id);
+        } catch (syncError) {
+            console.error("Delivery sync on create failed:", syncError.message);
+        }
         const { notify } = require("../utils/notify");
         const assigneeIds = [
             fields.reportingManager,

@@ -24,6 +24,7 @@ const statusClass = (status) => {
 
 export function DailyTasks() {
   const { user } = useAuth();
+  const isAdmin = String(user?.userType || "").toUpperCase() === "ADMIN";
   const [date, setDate] = useState(todayInput());
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -78,6 +79,9 @@ export function DailyTasks() {
 
   const addTodo = async (event) => {
     event.preventDefault();
+    if (!isAdmin) {
+      return toast.error("Use My assigned work to submit task reports. Legacy todos are retired for employees.");
+    }
     if (!form.project) return toast.error("Select an assigned project");
     if (!form.title.trim()) return toast.error("Enter what you will do");
     try {
@@ -138,6 +142,9 @@ export function DailyTasks() {
   };
 
   const pushReports = async (clientId = "") => {
+    if (!isAdmin) {
+      return toast.error("Legacy evening push is retired for employees. Use My assigned work.");
+    }
     try {
       setPushing(true);
       const res = await api.post("/admin/daily-tasks/push-evening-report", {
@@ -165,9 +172,10 @@ export function DailyTasks() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#26364A]">My daily todos</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#26364A]">My daily todos (legacy)</h1>
           <p className="mt-1 text-sm text-[#718096]">
-            Add todos on assigned projects → Complete (optional note) → Submit. Combined report goes straight to senior for approval. No need to open Evening reports.
+            Legacy free-form todos. Prefer <a className="text-[#3569A8] underline" href="/dashboard/my-work">My assigned work</a> for task-based daily reports with RM approval.
+            {!isAdmin ? " Employee create/push is soft-retired — use My assigned work." : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -6,6 +6,7 @@ const { istParts } = require("../utils/eveningReportGenerator");
 const { startOfDay } = require("../utils/workPlanSchedule");
 const { notify } = require("../utils/notify");
 const { canViewClientContact } = require("../utils/clientRedaction");
+const { permissionGranted } = require("../utils/permissions");
 
 const fail = (message, status = 400) => {
     const error = new Error(message);
@@ -47,10 +48,15 @@ const isReportLead = (report, user) => {
     return idOf(report.reportingManager) === String(user._id);
 };
 
-const canEditDraft = (report, user, assignedOk = false) => {
-    if (report.status !== "DRAFT") return false;
+/** Draft or locked (waiting approval) — not after APPROVED. */
+const canEditBeforeApproval = (report, user, assignedOk = false) => {
+    if (!report || report.status === "APPROVED") return false;
+    if (!["DRAFT", "LOCKED"].includes(report.status)) return false;
     return canViewStaff(report, user) || assignedOk;
 };
+
+/** @deprecated alias — kept for older call sites */
+const canEditDraft = canEditBeforeApproval;
 
 /**
  * Employee (contributor / assigned) OR RM/Admin can lock today's final work.
@@ -62,11 +68,21 @@ const canLock = (report, user) => {
     return canViewStaff(report, user);
 };
 
+const canDeleteBeforeApproval = (report, user, assignedOk = false) => {
+    if (!report || report.status === "APPROVED") return false;
+    if (!["DRAFT", "LOCKED"].includes(report.status)) return false;
+    if (isReportLead(report, user)) return true;
+    if (assignedOk) return true;
+    return canViewStaff(report, user);
+};
+
 const canApprove = (report, user) => {
     if (report.status !== "LOCKED") return false;
-    if (isAdmin(user)) return true;
+    if (isAdmin(user) || permissionGranted(user, ["MANAGE_PROJECTS"])) return true;
     return idOf(report.reportingManager) === String(user._id);
 };
+
+const canReject = (report, user) => canApprove(report, user);
 
 const canFeedback = (report, user, req) => {
     if (isClient(req)) {
@@ -102,7 +118,8 @@ const present = (row, user, req, { assignedOk = false } = {}) => {
         ? allItems.filter((item) => idOf(item.assigneeId) === uid)
         : allItems;
     const mineCount = allItems.filter((item) => idOf(item.assigneeId) === uid).length;
-    const draftOk = !clientUser && canEditDraft(row, user, assignedOk);
+    const editOk = !clientUser && canEditBeforeApproval(row, user, assignedOk);
+    const deleteOk = !clientUser && canDeleteBeforeApproval(row, user, assignedOk);
 
     return {
         _id: row._id,
@@ -145,12 +162,14 @@ const present = (row, user, req, { assignedOk = false } = {}) => {
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         viewScope: clientUser || lead ? "all" : "mine",
-        canEdit: draftOk,
+        canEdit: editOk,
         // Anyone assigned on this client/project can write the rich-text report body.
-        canEditNotes: draftOk,
-        canEditMyItems: draftOk,
+        canEditNotes: editOk,
+        canEditMyItems: editOk,
+        canDelete: deleteOk,
         canLock: clientUser ? false : canLock(row, user),
         canApprove: clientUser ? false : canApprove(row, user),
+        canReject: clientUser ? false : canReject(row, user),
         canFeedback: canFeedback(row, user, req),
     };
 };
@@ -397,12 +416,13 @@ const updateEveningReport = async (req, res, next) => {
             const scope = await assignedScopeForUser(req.user);
             assignedOk = (scope.clientIds || []).includes(idOf(row.client));
         }
-        if (!canEditDraft(row, req.user, assignedOk)) {
-            return res.status(403).json({ success: false, message: "Only draft reports can be edited by assignees / RM / admin" });
+        if (!canEditBeforeApproval(row, req.user, assignedOk)) {
+            return res.status(403).json({ success: false, message: "Only unapproved reports can be edited by assignees / RM / admin" });
         }
 
         const lead = isReportLead(row, req.user);
         const uid = String(req.user._id);
+        const wasLocked = row.status === "LOCKED";
 
         if (Object.prototype.hasOwnProperty.call(req.body || {}, "notes")) {
             const notes = String(req.body.notes || "").trim();
@@ -446,12 +466,98 @@ const updateEveningReport = async (req, res, next) => {
             fail("Write the report in the editor, or add at least one work line");
         }
 
+        // Editing a locked report reopens it so RM must re-approve after re-lock.
+        if (wasLocked) {
+            row.status = "DRAFT";
+            row.lockedAt = null;
+            row.lockedBy = null;
+        }
+
         await row.save();
+
+        if (wasLocked) {
+            const client = await Client.findById(row.client).select("name").lean();
+            await notify({
+                type: "EVENING_REPORT",
+                title: `Report reopened for edits: ${client?.name || "Client"}`,
+                body: `${req.user.name || "Someone"} edited a locked report — re-lock when ready`,
+                href: `/dashboard/evening-reports/${row._id}`,
+                actorId: req.user._id,
+                extraUserIds: [row.reportingManager, ...(row.contributors || [])].filter(Boolean),
+            });
+        }
+
         const data = await withPeople(ClientEveningReport.findById(row._id)).lean();
         res.status(200).json({
             success: true,
-            message: lead ? "Report saved" : "Your work was saved — Lock when today's work is final for RM/admin approval",
+            message: wasLocked
+                ? (lead ? "Saved — report unlocked for re-submit" : "Saved — lock again when ready for RM approval")
+                : (lead ? "Report saved" : "Your work was saved — Lock when today's work is final for RM/admin approval"),
             data: present(data, req.user, req, { assignedOk: true }),
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        next(error);
+    }
+};
+
+const deleteEveningReport = async (req, res, next) => {
+    try {
+        if (isClient(req)) return res.status(403).json({ success: false, message: "Not allowed" });
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid report id" });
+        }
+        const row = await ClientEveningReport.findById(req.params.id);
+        if (!row) return res.status(404).json({ success: false, message: "Report not found" });
+
+        let assignedOk = isAdmin(req.user);
+        if (!assignedOk) {
+            const scope = await assignedScopeForUser(req.user);
+            assignedOk = (scope.clientIds || []).includes(idOf(row.client));
+        }
+        if (!canDeleteBeforeApproval(row, req.user, assignedOk)) {
+            return res.status(403).json({ success: false, message: "Only unapproved reports can be deleted" });
+        }
+
+        const lead = isReportLead(row, req.user);
+        const uid = String(req.user._id);
+
+        if (lead) {
+            await row.deleteOne();
+            return res.status(200).json({ success: true, message: "Evening report deleted" });
+        }
+
+        // Employee: remove only their lines / contribution. Delete whole report if nothing remains.
+        const others = (row.items || []).filter((item) => idOf(item.assigneeId) !== uid);
+        row.items = others;
+        row.contributors = (row.contributors || []).filter((id) => idOf(id) !== uid);
+        row.markModified("items");
+
+        const plainNotes = String(row.notes || "")
+            .replace(/<[^>]+>/g, " ")
+            .replace(/&nbsp;/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        if (!others.length && !plainNotes) {
+            await row.deleteOne();
+            return res.status(200).json({ success: true, message: "Your evening report was deleted" });
+        }
+
+        // Keep notes if other contributors remain; employee-only notes clear.
+        if (!others.length) {
+            row.notes = "";
+        }
+        if (row.status === "LOCKED") {
+            row.status = "DRAFT";
+            row.lockedAt = null;
+            row.lockedBy = null;
+        }
+        await row.save();
+        res.status(200).json({
+            success: true,
+            message: "Your work was removed from this evening report",
+            data: present(await withPeople(ClientEveningReport.findById(row._id)).lean(), req.user, req, { assignedOk: true }),
         });
     } catch (error) {
         if (error.status) return res.status(error.status).json({ success: false, message: error.message });
@@ -529,8 +635,8 @@ const unlockEveningReport = async (req, res, next) => {
         const row = await ClientEveningReport.findById(req.params.id);
         if (!row) return res.status(404).json({ success: false, message: "Report not found" });
         if (row.status !== "LOCKED") fail("Only locked reports can be sent back to draft");
-        if (!isAdmin(req.user) && idOf(row.reportingManager) !== String(req.user._id)) {
-            return res.status(403).json({ success: false, message: "Only RM or admin can unlock" });
+        if (!canApprove(row, req.user)) {
+            return res.status(403).json({ success: false, message: "Only Admin or RM can unlock" });
         }
         row.status = "DRAFT";
         row.lockedAt = null;
@@ -538,6 +644,52 @@ const unlockEveningReport = async (req, res, next) => {
         await row.save();
         const data = await withPeople(ClientEveningReport.findById(row._id)).lean();
         res.status(200).json({ success: true, message: "Sent back to draft", data: present(data, req.user, req) });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        next(error);
+    }
+};
+
+/** Reject locked report → back to draft with feedback (Admin / RM). */
+const rejectEveningReport = async (req, res, next) => {
+    try {
+        if (isClient(req)) return res.status(403).json({ success: false, message: "Not allowed" });
+        const row = await ClientEveningReport.findById(req.params.id);
+        if (!row) return res.status(404).json({ success: false, message: "Report not found" });
+        if (!canReject(row, req.user)) {
+            return res.status(403).json({ success: false, message: "Only Admin or RM can reject a locked report" });
+        }
+        const remark = String(req.body?.remark || req.body?.body || "").trim();
+        if (!remark) fail("Rejection remark is required");
+        if (remark.length > 2000) fail("Remark too long");
+
+        row.status = "DRAFT";
+        row.lockedAt = null;
+        row.lockedBy = null;
+        row.feedback.push({
+            body: `Rejected: ${remark}`,
+            author: req.user._id,
+            authorName: req.user.name || "",
+            authorKind: isAdmin(req.user) ? "ADMIN" : "EMPLOYEE",
+        });
+        await row.save();
+
+        const client = await Client.findById(row.client).select("name").lean();
+        await notify({
+            type: "EVENING_REPORT",
+            title: `Evening report rejected: ${client?.name || "Client"}`,
+            body: remark,
+            href: `/dashboard/evening-reports/${row._id}`,
+            actorId: req.user._id,
+            extraUserIds: row.contributors || [],
+        });
+
+        const data = await withPeople(ClientEveningReport.findById(row._id)).lean();
+        res.status(200).json({
+            success: true,
+            message: "Rejected — sent back to draft for edits",
+            data: present(data, req.user, req),
+        });
     } catch (error) {
         if (error.status) return res.status(error.status).json({ success: false, message: error.message });
         next(error);
@@ -619,8 +771,10 @@ module.exports = {
     createEveningReport,
     getEveningReport,
     updateEveningReport,
+    deleteEveningReport,
     lockEveningReport,
     approveEveningReport,
+    rejectEveningReport,
     unlockEveningReport,
     addEveningFeedback,
     generateNow,

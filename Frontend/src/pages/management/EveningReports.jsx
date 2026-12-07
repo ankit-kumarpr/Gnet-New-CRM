@@ -159,6 +159,33 @@ function ReportDetail({ id, onBack }) {
     }
   };
 
+  const deleteReport = async () => {
+    if (!row?.canDelete) {
+      toast.error("Approved reports cannot be deleted");
+      return;
+    }
+    const confirmText = row.viewScope === "mine"
+      ? "Delete your work from this evening report before approval?"
+      : "Delete this evening report before approval?";
+    if (!window.confirm(confirmText)) return;
+    try {
+      setSaving(true);
+      const res = await api.delete(`/admin/evening-reports/${id}`);
+      toast.success(res.data.message || "Deleted");
+      if (!res.data.data) {
+        onBack();
+        return;
+      }
+      setRow(res.data.data);
+      setNotes(res.data.data?.notes || "");
+      setItems((res.data.data?.items || []).map((item) => ({ ...item })));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Delete failed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) return <p className="rounded-xl border bg-white p-6 text-sm text-slate-500">Loading report...</p>;
   if (!row) return <p className="rounded-xl border bg-white p-6 text-sm text-slate-500">Report not found.</p>;
 
@@ -181,13 +208,18 @@ function ReportDetail({ id, onBack }) {
         <span className={cn("rounded-full border px-3 py-1 text-xs font-semibold", statusClass(row.status))}>{row.status}</span>
       </div>
 
-      {editable && (
+      {editable && row.status === "DRAFT" && (
         <div className="rounded-xl border border-[#E5EAF1] bg-[#EAF1FA]/60 px-4 py-3 text-sm text-[#142B4A]">
           Write <strong>today&apos;s final work</strong> below (client sees this after approval).
-          Save your lines, then <strong>Lock today&apos;s work</strong>. After lock, RM/Admin can approve; you still see your own work.
+          Save your lines, then <strong>Lock today&apos;s work</strong>. You can still edit or delete before RM approval.
         </div>
       )}
-      {row.status === "LOCKED" && !row.canApprove && (
+      {editable && row.status === "LOCKED" && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Waiting for RM/Admin approval. You can still <strong>edit</strong> or <strong>delete</strong> before approval — editing unlocks the report so you must lock again.
+        </div>
+      )}
+      {row.status === "LOCKED" && !editable && !row.canApprove && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Today&apos;s work is <strong>locked</strong> and waiting for RM/Admin approval. You can still view your lines here.
         </div>
@@ -219,9 +251,38 @@ function ReportDetail({ id, onBack }) {
             <CheckCircle2 className="mr-2 h-4 w-4" /> Approve (client visible)
           </Button>
         )}
+        {row.canReject && (
+          <Button
+            type="button"
+            variant="outline"
+            className="text-rose-700"
+            disabled={saving}
+            onClick={async () => {
+              const remark = window.prompt("Rejection remark (required)") || "";
+              if (!remark.trim()) return toast.error("Remark required to reject");
+              try {
+                setSaving(true);
+                const res = await api.post(`/admin/evening-reports/${id}/reject`, { remark: remark.trim() });
+                setRow(res.data.data);
+                toast.success(res.data.message || "Rejected");
+              } catch (error) {
+                toast.error(error.response?.data?.message || "Reject failed");
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            Reject
+          </Button>
+        )}
         {row.status === "LOCKED" && row.canApprove && (
           <Button type="button" variant="outline" onClick={() => act("unlock", "Unlocked")} disabled={saving}>
             <Unlock className="mr-2 h-4 w-4" /> Send back to draft
+          </Button>
+        )}
+        {row.canDelete && (
+          <Button type="button" variant="outline" onClick={deleteReport} disabled={saving} className="text-rose-700 hover:text-rose-800">
+            <Trash2 className="mr-2 h-4 w-4" /> Delete
           </Button>
         )}
         {row.status === "APPROVED" && (
@@ -391,7 +452,8 @@ export function EveningReports({ todayMode = false } = {}) {
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [date, setDate] = useState(todayKey());
+  // All-reports list starts without a date so older legacy rows show; today mode keeps today.
+  const [date, setDate] = useState(todayMode ? todayKey() : "");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -427,14 +489,15 @@ export function EveningReports({ todayMode = false } = {}) {
     try {
       setLoading(true);
       if (todayMode) {
-        const params = { date };
+        const params = { date: date || todayKey() };
         if (status) params.status = status;
         const res = await api.get("/admin/evening-reports/today", { params });
         setRows(res.data.data || []);
         setTotal((res.data.data || []).length);
         setPages(1);
       } else {
-        const params = { page, limit, date };
+        const params = { page, limit };
+        if (date) params.date = date;
         if (status) params.status = status;
         const res = await api.get("/admin/evening-reports", { params });
         setRows(res.data.data || []);
@@ -498,7 +561,9 @@ export function EveningReports({ todayMode = false } = {}) {
             {todayMode ? "Today's reports" : "Evening client reports"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Flow: employee completes todos → Submit combined report (auto-locked) → RM/Admin Approve → visible to client. Employee always sees own lines.
+            Legacy client evening reports. New daily task reports live under{" "}
+            <Link className="text-[#3569A8] underline" to="/dashboard/delivery-evening">Delivery evening</Link>
+            {" "}and project Reports. Clear the date filter to see older legacy rows.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -547,8 +612,13 @@ export function EveningReports({ todayMode = false } = {}) {
 
       <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Date</label>
-          <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(1); }} />
+          <label className="mb-1 block text-xs font-medium text-slate-600">Date {todayMode ? "" : "(optional)"}</label>
+          <div className="flex gap-2">
+            <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(1); }} />
+            {!todayMode && date ? (
+              <Button type="button" variant="outline" onClick={() => { setDate(""); setPage(1); }}>Clear</Button>
+            ) : null}
+          </div>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Status</label>
@@ -578,7 +648,9 @@ export function EveningReports({ todayMode = false } = {}) {
             ) : rows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                  No reports yet. Use <strong>New report</strong>, choose a client, and fill it manually.
+                  {todayMode || date
+                    ? <>No legacy evening reports for this date. New employee submissions are under <Link className="text-[#3569A8] underline" to="/dashboard/delivery-evening">Delivery evening</Link>.</>
+                    : <>No legacy evening reports found. Use <strong>New report</strong> for legacy client reports, or open <Link className="text-[#3569A8] underline" to="/dashboard/delivery-evening">Delivery evening</Link> for task reports.</>}
                 </td>
               </tr>
             ) : rows.map((row) => (

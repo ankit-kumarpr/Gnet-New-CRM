@@ -9,6 +9,8 @@ import { useAuth } from "../../context/AuthContext";
 import { formatDate, formatDateTime, priorityClass, priorityLabel } from "./projectOptions";
 import { ProjectStatusControl } from "./ProjectStatus";
 import { ClientWorkPlans } from "./ClientWorkPlans";
+import { ProjectDeliveryPanel } from "./ProjectDeliveryPanel";
+import { SHOW_LEGACY_WORK_PLANS } from "../../constants/projectDelivery";
 import { cn } from "../../utils/cn";
 import { getServiceIcon, serviceIconTone } from "../../utils/serviceIcons";
 
@@ -166,7 +168,12 @@ export function ProjectView() {
         <p className="mt-3 whitespace-pre-wrap text-sm text-slate-900">{project.remark || "—"}</p>
       </section>
 
-      {project.client?._id && (
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold text-slate-900">Project delivery</h3>
+        <ProjectDeliveryPanel projectId={project._id} />
+      </section>
+
+      {SHOW_LEGACY_WORK_PLANS && project.client?._id && (
         <ClientWorkPlans
           client={project.client}
           project={project}

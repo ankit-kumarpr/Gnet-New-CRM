@@ -1,0 +1,222 @@
+[
+  {
+    "_id": "6ad057757ebb02046d0efc63",
+    "name": "CRM",
+    "description": "<p>Create crm for our orgenization</p>",
+    "reportingManager": "6acf11b24ec9b2723825d9cd",
+    "workingEmployees": [
+      "6acf135446dae8676690d045"
+    ],
+    "priority": "MEDIUM",
+    "eod": "2026-10-16T18:30:00.000Z",
+    "remark": "",
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-15T04:32:53.545Z",
+    "updatedAt": "2026-11-02T02:40:56.054Z",
+    "__v": 1,
+    "deletedAt": "2026-11-02T02:40:56.053Z",
+    "deletedBy": "6acf0931a50ca563f9cce56d",
+    "isDeleted": true,
+    "serviceAssignments": [],
+    "services": [],
+    "status": "START"
+  },
+  {
+    "_id": "6adc69da404b2c1b30f9740d",
+    "name": "True Way digital Markting",
+    "description": "",
+    "client": "6adc5bf5ddbab06ef579a249",
+    "services": [
+      "6acf1847a9f7f4cc58a9a782",
+      "6acf1836a9f7f4cc58a9a780",
+      "6acf189da9f7f4cc58a9a784",
+      "6acf18dda9f7f4cc58a9a785"
+    ],
+    "serviceAssignments": [
+      {
+        "service": "6acf1847a9f7f4cc58a9a782",
+        "employee": "6acf135446dae8676690d045",
+        "work": "10 post, 4 crousal, 5 ai reel"
+      },
+      {
+        "service": "6acf1836a9f7f4cc58a9a780",
+        "employee": "6acf11b24ec9b2723825d9cd",
+        "work": "Static website"
+      },
+      {
+        "service": "6acf189da9f7f4cc58a9a784",
+        "employee": "6acf135446dae8676690d045",
+        "work": "2 meta ads"
+      },
+      {
+        "service": "6acf18dda9f7f4cc58a9a785",
+        "employee": "6acf0d13d80ae5ac13d52981",
+        "work": "Create new GMB"
+      }
+    ],
+    "reportingManager": "6acf11b24ec9b2723825d9cd",
+    "workingEmployees": [
+      "6acf135446dae8676690d045",
+      "6acf11b24ec9b2723825d9cd",
+      "6acf0d13d80ae5ac13d52981"
+    ],
+    "priority": "MEDIUM",
+    "status": "START",
+    "eod": "2026-10-30T18:30:00.000Z",
+    "remark": "all task be on time and make sure report submit before the eod",
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T08:18:34.313Z",
+    "updatedAt": "2026-11-02T02:41:09.524Z",
+    "__v": 0,
+    "deletedAt": "2026-11-02T02:41:09.524Z",
+    "deletedBy": "6acf0931a50ca563f9cce56d",
+    "isDeleted": true
+  },
+  {
+    "_id": "6adc9c3eee813800ae725dc6",
+    "name": "Grandeurnet digital",
+    "description": "",
+    "client": "6adc99b5a152f3c548d21abd",
+    "services": [
+      "6acf1836a9f7f4cc58a9a780",
+      "6acf1847a9f7f4cc58a9a782",
+      "6acf1851a9f7f4cc58a9a783",
+      "6acf183fa9f7f4cc58a9a781",
+      "6acf189da9f7f4cc58a9a784"
+    ],
+    "serviceAssignments": [
+      {
+        "service": "6acf1836a9f7f4cc58a9a780",
+        "employee": "6acf11b24ec9b2723825d9cd",
+        "work": "Design 20%, Development 50%, Content 15%, QA & launch 15%"
+      },
+      {
+        "service": "6acf1847a9f7f4cc58a9a782",
+        "employee": "6acf135446dae8676690d045",
+        "work": "5 Reel, 5 Post"
+      },
+      {
+        "service": "6acf1851a9f7f4cc58a9a783",
+        "employee": "6acf2866a14f81c91ef7731c",
+        "work": "Keyword research 10%, blog upload and technical seo 50%, backlink 30%, content optemize 10%"
+      },
+      {
+        "service": "6acf183fa9f7f4cc58a9a781",
+        "employee": "6acf11b24ec9b2723825d9cd",
+        "work": "Design 20%, Development 50%, Content 15%, QA & launch 15%"
+      },
+      {
+        "service": "6acf189da9f7f4cc58a9a784",
+        "employee": "6acf0d13d80ae5ac13d52981",
+        "work": "add creative 30%, add setup 30%, optemize and reporting 40%"
+      }
+    ],
+    "reportingManager": "6acf2866a14f81c91ef7731c",
+    "workingEmployees": [
+      "6acf11b24ec9b2723825d9cd",
+      "6acf135446dae8676690d045",
+      "6acf2866a14f81c91ef7731c",
+      "6acf0d13d80ae5ac13d52981"
+    ],
+    "priority": "MEDIUM",
+    "status": "START",
+    "eod": "2026-10-30T18:30:00.000Z",
+    "remark": "",
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "isDeleted": true,
+    "deletedAt": "2026-11-02T02:41:05.546Z",
+    "deletedBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:53:34.977Z",
+    "updatedAt": "2026-11-02T02:41:05.547Z",
+    "__v": 0
+  },
+  {
+    "_id": "6adc9d20ee813800ae725df3",
+    "name": "dsfds",
+    "description": "",
+    "client": "6ad15306313b4b5ddc40d54f",
+    "services": [
+      "6acf1847a9f7f4cc58a9a782",
+      "6acf1836a9f7f4cc58a9a780"
+    ],
+    "serviceAssignments": [
+      {
+        "service": "6acf1847a9f7f4cc58a9a782",
+        "employee": "6acf135446dae8676690d045",
+        "work": "10 Reel, 5 Post, 5 Carousel"
+      },
+      {
+        "service": "6acf1836a9f7f4cc58a9a780",
+        "employee": "6acf2866a14f81c91ef7731c",
+        "work": "Design 20%, Development 50%, Content 15%, QA & launch 15%"
+      }
+    ],
+    "reportingManager": "6acf11b24ec9b2723825d9cd",
+    "workingEmployees": [
+      "6acf135446dae8676690d045",
+      "6acf2866a14f81c91ef7731c"
+    ],
+    "priority": "MEDIUM",
+    "status": "START",
+    "eod": "2026-10-30T18:30:00.000Z",
+    "remark": "",
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "isDeleted": true,
+    "deletedAt": "2026-11-02T02:41:00.617Z",
+    "deletedBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:57:20.106Z",
+    "updatedAt": "2026-11-02T02:41:00.617Z",
+    "__v": 1
+  },
+  {
+    "_id": "6ae7f8c3762712a8a2169d12",
+    "name": "Kartavaya Taxi Services",
+    "description": "",
+    "client": "6ae7f829762712a8a2169d10",
+    "services": [
+      "6ae7f6bb762712a8a2169d0b",
+      "6acf1851a9f7f4cc58a9a783",
+      "6acf1836a9f7f4cc58a9a780",
+      "6acf189da9f7f4cc58a9a784"
+    ],
+    "serviceAssignments": [
+      {
+        "service": "6ae7f6bb762712a8a2169d0b",
+        "employee": "6ae7f7d9762712a8a2169d0e",
+        "work": "10 Reel, 5 Post, 5 Carousel"
+      },
+      {
+        "service": "6acf1851a9f7f4cc58a9a783",
+        "employee": "6acf0931a50ca563f9cce56d",
+        "work": "Design 20%, Development 50%, Content 15%, QA & launch 15%"
+      },
+      {
+        "service": "6acf1836a9f7f4cc58a9a780",
+        "employee": "6ae7f72e762712a8a2169d0c",
+        "work": "Design 20%, Development 50%, Content 15%, QA & launch 15%"
+      },
+      {
+        "service": "6acf189da9f7f4cc58a9a784",
+        "employee": "6ae7f7d9762712a8a2169d0e",
+        "work": "1 Meta Ad run 3 in this month"
+      }
+    ],
+    "reportingManager": "6ae7f72e762712a8a2169d0c",
+    "workingEmployees": [
+      "6ae7f7d9762712a8a2169d0e",
+      "6acf0931a50ca563f9cce56d",
+      "6ae7f72e762712a8a2169d0c"
+    ],
+    "priority": "MEDIUM",
+    "status": "START",
+    "eod": "2026-11-29T18:30:00.000Z",
+    "remark": "Run 3 Meta ad in this month",
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "isDeleted": false,
+    "deletedAt": null,
+    "deletedBy": null,
+    "createdAt": "2026-11-02T02:43:15.150Z",
+    "updatedAt": "2026-11-02T02:43:15.150Z",
+    "__v": 0
+  }
+]

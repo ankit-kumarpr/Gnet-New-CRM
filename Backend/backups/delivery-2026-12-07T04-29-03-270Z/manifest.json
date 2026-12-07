@@ -1,0 +1,62 @@
+{
+  "createdAt": "2026-12-07T04:29:04.405Z",
+  "databaseName": "test",
+  "collections": [
+    {
+      "name": "projects",
+      "exists": true,
+      "count": 5,
+      "file": "projects.json",
+      "bytes": 6817
+    },
+    {
+      "name": "clientworkplans",
+      "exists": true,
+      "count": 9,
+      "file": "clientworkplans.json",
+      "bytes": 42746
+    },
+    {
+      "name": "dailytasks",
+      "exists": true,
+      "count": 0,
+      "file": "dailytasks.json",
+      "bytes": 2
+    },
+    {
+      "name": "clienteveningreports",
+      "exists": true,
+      "count": 5,
+      "file": "clienteveningreports.json",
+      "bytes": 13939
+    },
+    {
+      "name": "projectservices",
+      "exists": true,
+      "count": 0,
+      "file": "projectservices.json",
+      "bytes": 2
+    },
+    {
+      "name": "projecttasks",
+      "exists": true,
+      "count": 0,
+      "file": "projecttasks.json",
+      "bytes": 2
+    },
+    {
+      "name": "projectdailyreports",
+      "exists": true,
+      "count": 0,
+      "file": "projectdailyreports.json",
+      "bytes": 2
+    },
+    {
+      "name": "projectprogresssnapshots",
+      "exists": true,
+      "count": 0,
+      "file": "projectprogresssnapshots.json",
+      "bytes": 2
+    }
+  ]
+}

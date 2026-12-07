@@ -1,0 +1,1565 @@
+[
+  {
+    "_id": "6adc9c3fee813800ae725dcf",
+    "client": "6adc99b5a152f3c548d21abd",
+    "project": "6adc9c3eee813800ae725dc6",
+    "service": "6acf1847a9f7f4cc58a9a782",
+    "mode": "QUANTITY",
+    "startDate": "2026-10-23T18:30:00.000Z",
+    "endDate": "2026-10-30T18:30:00.000Z",
+    "reportingManager": "6acf2866a14f81c91ef7731c",
+    "assignees": [
+      "6acf135446dae8676690d045"
+    ],
+    "deliverables": [
+      {
+        "key": "REEL",
+        "label": "Reel",
+        "quantity": 5
+      },
+      {
+        "key": "POST",
+        "label": "Post",
+        "quantity": 5
+      },
+      {
+        "key": "CAROUSEL",
+        "label": "Carousel",
+        "quantity": 0
+      }
+    ],
+    "phases": [],
+    "slots": [
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd0"
+      },
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd1"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd2"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd3"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd4"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd5"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd6"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd7"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd8"
+      },
+      {
+        "date": "2026-10-30T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adc9c3fee813800ae725dd9"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:53:35.173Z",
+    "updatedAt": "2026-10-24T12:49:36.966Z",
+    "__v": 0
+  },
+  {
+    "_id": "6adc9c3fee813800ae725de2",
+    "client": "6adc99b5a152f3c548d21abd",
+    "project": "6adc9c3eee813800ae725dc6",
+    "service": "6acf183fa9f7f4cc58a9a781",
+    "mode": "PERCENT",
+    "startDate": "2026-10-23T18:30:00.000Z",
+    "endDate": "2026-10-30T18:30:00.000Z",
+    "reportingManager": "6acf2866a14f81c91ef7731c",
+    "assignees": [
+      "6acf11b24ec9b2723825d9cd"
+    ],
+    "deliverables": [],
+    "phases": [
+      {
+        "key": "DESIGN",
+        "label": "Design",
+        "percent": 20
+      },
+      {
+        "key": "DEVELOP",
+        "label": "Development",
+        "percent": 50
+      },
+      {
+        "key": "CONTENT",
+        "label": "Content",
+        "percent": 15
+      },
+      {
+        "key": "QA",
+        "label": "QA & launch",
+        "percent": 15
+      }
+    ],
+    "slots": [
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de3"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de4"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de5"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de6"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de7"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de8"
+      },
+      {
+        "date": "2026-10-30T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf11b24ec9b2723825d9cd",
+        "_id": "6adc9c3fee813800ae725de9"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:53:35.336Z",
+    "updatedAt": "2026-10-24T11:53:35.336Z",
+    "__v": 0
+  },
+  {
+    "_id": "6adc9c3fee813800ae725dea",
+    "client": "6adc99b5a152f3c548d21abd",
+    "project": "6adc9c3eee813800ae725dc6",
+    "service": "6acf189da9f7f4cc58a9a784",
+    "mode": "PERCENT",
+    "startDate": "2026-10-23T18:30:00.000Z",
+    "endDate": "2026-10-30T18:30:00.000Z",
+    "reportingManager": "6acf2866a14f81c91ef7731c",
+    "assignees": [
+      "6acf0d13d80ae5ac13d52981"
+    ],
+    "deliverables": [],
+    "phases": [
+      {
+        "key": "QA",
+        "label": "add creative",
+        "percent": 30
+      },
+      {
+        "key": "ADD_SETUP",
+        "label": "add setup",
+        "percent": 30
+      },
+      {
+        "key": "OPTEMIZE_AND_REPORTING",
+        "label": "optemize and reporting",
+        "percent": 40
+      }
+    ],
+    "slots": [
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "QA",
+        "label": "add creative",
+        "percentShare": 30,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725deb"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "QA",
+        "label": "add creative",
+        "percentShare": 30,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725dec"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "ADD_SETUP",
+        "label": "add setup",
+        "percentShare": 30,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725ded"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "ADD_SETUP",
+        "label": "add setup",
+        "percentShare": 30,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725dee"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "OPTEMIZE_AND_REPORTING",
+        "label": "optemize and reporting",
+        "percentShare": 40,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725def"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "OPTEMIZE_AND_REPORTING",
+        "label": "optemize and reporting",
+        "percentShare": 40,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725df0"
+      },
+      {
+        "date": "2026-10-30T18:30:00.000Z",
+        "kind": "OPTEMIZE_AND_REPORTING",
+        "label": "optemize and reporting",
+        "percentShare": 40,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0d13d80ae5ac13d52981",
+        "_id": "6adc9c3fee813800ae725df1"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:53:35.416Z",
+    "updatedAt": "2026-10-24T11:53:35.416Z",
+    "__v": 0
+  },
+  {
+    "_id": "6adc9d20ee813800ae725df4",
+    "client": "6ad15306313b4b5ddc40d54f",
+    "project": "6adc9d20ee813800ae725df3",
+    "service": "6acf1847a9f7f4cc58a9a782",
+    "mode": "QUANTITY",
+    "startDate": "2026-10-23T18:30:00.000Z",
+    "endDate": "2026-10-30T18:30:00.000Z",
+    "reportingManager": "6acf11b24ec9b2723825d9cd",
+    "assignees": [
+      "6acf135446dae8676690d045"
+    ],
+    "deliverables": [
+      {
+        "key": "REEL",
+        "label": "Reel",
+        "quantity": 10
+      },
+      {
+        "key": "POST",
+        "label": "Post",
+        "quantity": 5
+      },
+      {
+        "key": "CAROUSEL",
+        "label": "Carousel",
+        "quantity": 5
+      }
+    ],
+    "phases": [],
+    "slots": [
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e4a"
+      },
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e4b"
+      },
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e4c"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e4d"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e4e"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e4f"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e50"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e51"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e52"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e53"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e54"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e55"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e56"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e57"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e58"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e59"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e5a"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e5b"
+      },
+      {
+        "date": "2026-10-30T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e5c"
+      },
+      {
+        "date": "2026-10-30T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf135446dae8676690d045",
+        "_id": "6adca526ee813800ae725e5d"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:57:20.202Z",
+    "updatedAt": "2026-10-24T12:49:05.466Z",
+    "__v": 2
+  },
+  {
+    "_id": "6adc9d20ee813800ae725e09",
+    "client": "6ad15306313b4b5ddc40d54f",
+    "project": "6adc9d20ee813800ae725df3",
+    "service": "6acf1836a9f7f4cc58a9a780",
+    "mode": "PERCENT",
+    "startDate": "2026-10-23T18:30:00.000Z",
+    "endDate": "2026-10-30T18:30:00.000Z",
+    "reportingManager": "6acf11b24ec9b2723825d9cd",
+    "assignees": [
+      "6acf2866a14f81c91ef7731c"
+    ],
+    "deliverables": [],
+    "phases": [
+      {
+        "key": "DESIGN",
+        "label": "Design",
+        "percent": 20
+      },
+      {
+        "key": "DEVELOP",
+        "label": "Development",
+        "percent": 50
+      },
+      {
+        "key": "CONTENT",
+        "label": "Content",
+        "percent": 15
+      },
+      {
+        "key": "QA",
+        "label": "QA & launch",
+        "percent": 15
+      }
+    ],
+    "slots": [
+      {
+        "date": "2026-10-23T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e5f"
+      },
+      {
+        "date": "2026-10-25T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e60"
+      },
+      {
+        "date": "2026-10-26T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e61"
+      },
+      {
+        "date": "2026-10-27T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e62"
+      },
+      {
+        "date": "2026-10-28T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e63"
+      },
+      {
+        "date": "2026-10-29T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e64"
+      },
+      {
+        "date": "2026-10-30T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf2866a14f81c91ef7731c",
+        "_id": "6adca526ee813800ae725e65"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-10-24T11:57:20.285Z",
+    "updatedAt": "2026-10-24T12:31:34.976Z",
+    "__v": 2
+  },
+  {
+    "_id": "6ae7f8c3762712a8a2169d13",
+    "client": "6ae7f829762712a8a2169d10",
+    "project": "6ae7f8c3762712a8a2169d12",
+    "service": "6ae7f6bb762712a8a2169d0b",
+    "mode": "QUANTITY",
+    "startDate": "2026-11-01T18:30:00.000Z",
+    "endDate": "2026-11-29T18:30:00.000Z",
+    "reportingManager": "6ae7f72e762712a8a2169d0c",
+    "assignees": [
+      "6ae7f7d9762712a8a2169d0e"
+    ],
+    "deliverables": [
+      {
+        "key": "REEL",
+        "label": "Reel",
+        "quantity": 10
+      },
+      {
+        "key": "POST",
+        "label": "Post",
+        "quantity": 5
+      },
+      {
+        "key": "CAROUSEL",
+        "label": "Carousel",
+        "quantity": 5
+      }
+    ],
+    "phases": [],
+    "slots": [
+      {
+        "date": "2026-11-01T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d14"
+      },
+      {
+        "date": "2026-11-02T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d15"
+      },
+      {
+        "date": "2026-11-03T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d16"
+      },
+      {
+        "date": "2026-11-04T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d17"
+      },
+      {
+        "date": "2026-11-06T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d18"
+      },
+      {
+        "date": "2026-11-08T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d19"
+      },
+      {
+        "date": "2026-11-09T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d1a"
+      },
+      {
+        "date": "2026-11-10T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d1b"
+      },
+      {
+        "date": "2026-11-12T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d1c"
+      },
+      {
+        "date": "2026-11-13T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d1d"
+      },
+      {
+        "date": "2026-11-15T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d1e"
+      },
+      {
+        "date": "2026-11-16T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d1f"
+      },
+      {
+        "date": "2026-11-18T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d20"
+      },
+      {
+        "date": "2026-11-19T18:30:00.000Z",
+        "kind": "POST",
+        "label": "Post",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d21"
+      },
+      {
+        "date": "2026-11-20T18:30:00.000Z",
+        "kind": "CAROUSEL",
+        "label": "Carousel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d22"
+      },
+      {
+        "date": "2026-11-22T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d23"
+      },
+      {
+        "date": "2026-11-24T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d24"
+      },
+      {
+        "date": "2026-11-25T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d25"
+      },
+      {
+        "date": "2026-11-26T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d26"
+      },
+      {
+        "date": "2026-11-27T18:30:00.000Z",
+        "kind": "REEL",
+        "label": "Reel",
+        "percentShare": 0,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8c3762712a8a2169d27"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-11-02T02:43:15.268Z",
+    "updatedAt": "2026-11-02T02:56:24.054Z",
+    "__v": 0
+  },
+  {
+    "_id": "6ae7f8c3762712a8a2169d28",
+    "client": "6ae7f829762712a8a2169d10",
+    "project": "6ae7f8c3762712a8a2169d12",
+    "service": "6acf1851a9f7f4cc58a9a783",
+    "mode": "PERCENT",
+    "startDate": "2026-11-01T18:30:00.000Z",
+    "endDate": "2026-11-29T18:30:00.000Z",
+    "reportingManager": "6ae7f72e762712a8a2169d0c",
+    "assignees": [
+      "6acf0931a50ca563f9cce56d"
+    ],
+    "deliverables": [],
+    "phases": [
+      {
+        "key": "DESIGN",
+        "label": "Design",
+        "percent": 20
+      },
+      {
+        "key": "DEVELOP",
+        "label": "Development",
+        "percent": 50
+      },
+      {
+        "key": "CONTENT",
+        "label": "Content",
+        "percent": 15
+      },
+      {
+        "key": "QA",
+        "label": "QA & launch",
+        "percent": 15
+      }
+    ],
+    "slots": [
+      {
+        "date": "2026-11-01T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d29"
+      },
+      {
+        "date": "2026-11-02T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d2a"
+      },
+      {
+        "date": "2026-11-03T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d2b"
+      },
+      {
+        "date": "2026-11-04T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d2c"
+      },
+      {
+        "date": "2026-11-05T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d2d"
+      },
+      {
+        "date": "2026-11-06T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d2e"
+      },
+      {
+        "date": "2026-11-08T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d2f"
+      },
+      {
+        "date": "2026-11-09T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d30"
+      },
+      {
+        "date": "2026-11-10T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d31"
+      },
+      {
+        "date": "2026-11-11T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d32"
+      },
+      {
+        "date": "2026-11-12T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d33"
+      },
+      {
+        "date": "2026-11-13T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d34"
+      },
+      {
+        "date": "2026-11-15T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d35"
+      },
+      {
+        "date": "2026-11-16T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d36"
+      },
+      {
+        "date": "2026-11-17T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d37"
+      },
+      {
+        "date": "2026-11-18T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d38"
+      },
+      {
+        "date": "2026-11-19T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d39"
+      },
+      {
+        "date": "2026-11-20T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d3a"
+      },
+      {
+        "date": "2026-11-22T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d3b"
+      },
+      {
+        "date": "2026-11-23T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d3c"
+      },
+      {
+        "date": "2026-11-24T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d3d"
+      },
+      {
+        "date": "2026-11-25T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d3e"
+      },
+      {
+        "date": "2026-11-26T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d3f"
+      },
+      {
+        "date": "2026-11-27T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d40"
+      },
+      {
+        "date": "2026-11-29T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6acf0931a50ca563f9cce56d",
+        "_id": "6ae7f8c3762712a8a2169d41"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-11-02T02:43:15.368Z",
+    "updatedAt": "2026-11-02T02:43:15.368Z",
+    "__v": 0
+  },
+  {
+    "_id": "6ae7f8c3762712a8a2169d42",
+    "client": "6ae7f829762712a8a2169d10",
+    "project": "6ae7f8c3762712a8a2169d12",
+    "service": "6acf1836a9f7f4cc58a9a780",
+    "mode": "PERCENT",
+    "startDate": "2026-11-01T18:30:00.000Z",
+    "endDate": "2026-11-29T18:30:00.000Z",
+    "reportingManager": "6ae7f72e762712a8a2169d0c",
+    "assignees": [
+      "6ae7f72e762712a8a2169d0c"
+    ],
+    "deliverables": [],
+    "phases": [
+      {
+        "key": "DESIGN",
+        "label": "Design",
+        "percent": 20
+      },
+      {
+        "key": "DEVELOP",
+        "label": "Development",
+        "percent": 50
+      },
+      {
+        "key": "CONTENT",
+        "label": "Content",
+        "percent": 15
+      },
+      {
+        "key": "QA",
+        "label": "QA & launch",
+        "percent": 15
+      }
+    ],
+    "slots": [
+      {
+        "date": "2026-11-01T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d43"
+      },
+      {
+        "date": "2026-11-02T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d44"
+      },
+      {
+        "date": "2026-11-03T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d45"
+      },
+      {
+        "date": "2026-11-04T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d46"
+      },
+      {
+        "date": "2026-11-05T18:30:00.000Z",
+        "kind": "DESIGN",
+        "label": "Design",
+        "percentShare": 20,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d47"
+      },
+      {
+        "date": "2026-11-06T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d48"
+      },
+      {
+        "date": "2026-11-08T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d49"
+      },
+      {
+        "date": "2026-11-09T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d4a"
+      },
+      {
+        "date": "2026-11-10T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d4b"
+      },
+      {
+        "date": "2026-11-11T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d4c"
+      },
+      {
+        "date": "2026-11-12T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d4d"
+      },
+      {
+        "date": "2026-11-13T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d4e"
+      },
+      {
+        "date": "2026-11-15T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d4f"
+      },
+      {
+        "date": "2026-11-16T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d50"
+      },
+      {
+        "date": "2026-11-17T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d51"
+      },
+      {
+        "date": "2026-11-18T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d52"
+      },
+      {
+        "date": "2026-11-19T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d53"
+      },
+      {
+        "date": "2026-11-20T18:30:00.000Z",
+        "kind": "DEVELOP",
+        "label": "Development",
+        "percentShare": 50,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d54"
+      },
+      {
+        "date": "2026-11-22T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d55"
+      },
+      {
+        "date": "2026-11-23T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d56"
+      },
+      {
+        "date": "2026-11-24T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d57"
+      },
+      {
+        "date": "2026-11-25T18:30:00.000Z",
+        "kind": "CONTENT",
+        "label": "Content",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d58"
+      },
+      {
+        "date": "2026-11-26T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d59"
+      },
+      {
+        "date": "2026-11-27T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d5a"
+      },
+      {
+        "date": "2026-11-29T18:30:00.000Z",
+        "kind": "QA",
+        "label": "QA & launch",
+        "percentShare": 15,
+        "status": "PENDING",
+        "note": "",
+        "assignee": "6ae7f72e762712a8a2169d0c",
+        "_id": "6ae7f8c3762712a8a2169d5b"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-11-02T02:43:15.454Z",
+    "updatedAt": "2026-11-02T03:06:47.015Z",
+    "__v": 0
+  },
+  {
+    "_id": "6ae7f8c3762712a8a2169d5c",
+    "client": "6ae7f829762712a8a2169d10",
+    "project": "6ae7f8c3762712a8a2169d12",
+    "service": "6acf189da9f7f4cc58a9a784",
+    "mode": "QUANTITY",
+    "startDate": "2026-11-01T18:30:00.000Z",
+    "endDate": "2026-11-29T18:30:00.000Z",
+    "reportingManager": "6ae7f72e762712a8a2169d0c",
+    "assignees": [
+      "6ae7f7d9762712a8a2169d0e"
+    ],
+    "deliverables": [
+      {
+        "key": "META_AD_RUN_3_IN_THIS_MONTH",
+        "label": "Meta Ad run 3 in this month",
+        "quantity": 1
+      }
+    ],
+    "phases": [],
+    "slots": [
+      {
+        "date": "2026-11-01T18:30:00.000Z",
+        "kind": "META_AD_RUN_3_IN_THIS_MONTH",
+        "label": "Meta Ad run 3 in this month",
+        "percentShare": 0,
+        "status": "DONE",
+        "note": "",
+        "assignee": "6ae7f7d9762712a8a2169d0e",
+        "_id": "6ae7f8fb762712a8a2169d60"
+      }
+    ],
+    "createdBy": "6acf0931a50ca563f9cce56d",
+    "createdAt": "2026-11-02T02:43:15.537Z",
+    "updatedAt": "2026-11-02T02:56:27.040Z",
+    "__v": 1
+  }
+]

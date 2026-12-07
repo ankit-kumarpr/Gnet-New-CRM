@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Edit2, Eye, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Edit2, Eye, Plus, Search, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
@@ -376,9 +376,14 @@ export function Projects() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projects</h1>
-          <p className="mt-1 text-sm text-slate-500">{seesAll ? "Assign each client service to an employee with clear work details." : "Projects where you are the reporting manager or assigned on a service."}</p>
+        <div className="flex items-start gap-3">
+          <Button type="button" variant="ghost" size="icon" onClick={() => navigate("/dashboard")} title="Back">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projects</h1>
+            <p className="mt-1 text-sm text-slate-500">{seesAll ? "Assign each client service to an employee with clear work details." : "Projects where you are the reporting manager or assigned on a service."}</p>
+          </div>
         </div>
         {canCreate && !showForm && (
           <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Add project</Button>

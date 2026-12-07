@@ -27,6 +27,9 @@ const Reports = lazy(() => import("../pages/management/Reports").then((m) => ({ 
 const UrgentWorks = lazy(() => import("../pages/management/UrgentWorks").then((m) => ({ default: m.UrgentWorks })));
 const UrgentWorkView = lazy(() => import("../pages/management/UrgentWorkView").then((m) => ({ default: m.UrgentWorkView })));
 const DailyTasks = lazy(() => import("../pages/management/DailyTasks").then((m) => ({ default: m.DailyTasks })));
+const MyAssignedWork = lazy(() => import("../pages/management/MyAssignedWork").then((m) => ({ default: m.MyAssignedWork })));
+const MonthlyDeliveryReports = lazy(() => import("../pages/management/MonthlyDeliveryReports").then((m) => ({ default: m.MonthlyDeliveryReports })));
+const DeliveryEveningCombined = lazy(() => import("../pages/management/DeliveryEveningCombined").then((m) => ({ default: m.DeliveryEveningCombined })));
 const Tickets = lazy(() => import("../pages/management/Tickets").then((m) => ({ default: m.Tickets })));
 const TicketView = lazy(() => import("../pages/management/TicketView").then((m) => ({ default: m.TicketView })));
 const Projects = lazy(() => import("../pages/management/Projects").then((m) => ({ default: m.Projects })));
@@ -161,6 +164,9 @@ export const AppRoutes = () => {
         <Route path="urgent-work" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.urgent}><UrgentWorks /></RoleRoute></LazyPage>} />
         <Route path="urgent-work/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.urgent}><UrgentWorkView /></RoleRoute></LazyPage>} />
         <Route path="daily-tasks" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.dailyTasks}><DailyTasks /></RoleRoute></LazyPage>} />
+        <Route path="my-work" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><MyAssignedWork /></RoleRoute></LazyPage>} />
+        <Route path="project-monthly-reports" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><MonthlyDeliveryReports /></RoleRoute></LazyPage>} />
+        <Route path="delivery-evening" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><DeliveryEveningCombined /></RoleRoute></LazyPage>} />
         <Route path="help" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.tickets}><Tickets /></RoleRoute></LazyPage>} />
         <Route path="help/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.tickets}><TicketView /></RoleRoute></LazyPage>} />
         <Route path="evening-reports/today" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><EveningReports todayMode /></RoleRoute></LazyPage>} />
