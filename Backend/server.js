@@ -3,7 +3,6 @@ const { Server } = require("socket.io");
 const app = require("./app");
 const { attachChatSocket } = require("./socket/chat.socket");
 const { startClientPaymentReminderJob } = require("./utils/clientPaymentReminders");
-const { startEveningReportJob } = require("./utils/eveningReportGenerator");
 
 const PORT = process.env.PORT || 5000;
 
@@ -40,7 +39,6 @@ attachChatSocket(io);
 server.listen(PORT, () => {
     console.log(`Server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
     startClientPaymentReminderJob();
-    startEveningReportJob();
 });
 
 process.on("unhandledRejection", (reason) => {

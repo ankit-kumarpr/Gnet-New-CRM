@@ -22,11 +22,6 @@ const validate = require("../middlewares/validate.middleware");
 const { authenticate } = require("../middlewares/auth.middleware");
 const { receiveProfilePhoto, receiveRingtone } = require("../config/cloudinary");
 const {
-    listClientEveningReports,
-    getEveningReport,
-    addEveningFeedback,
-} = require("../controllers/eveningReport.controller");
-const {
     listClientMeetings,
     getMeeting,
     createClientMeetRequest,
@@ -92,10 +87,6 @@ router.post("/notification-prefs/ringtone", authenticate, receiveRingtone, uploa
 router.delete("/notification-prefs/ringtone", authenticate, removeMyNotificationRingtone);
 router.patch("/profile/photo", authenticate, receiveProfilePhoto, updateMyProfilePhoto);
 router.delete("/profile/photo", authenticate, removeMyProfilePhoto);
-
-router.get("/evening-reports", authenticate, listClientEveningReports);
-router.get("/evening-reports/:id", authenticate, getEveningReport);
-router.post("/evening-reports/:id/feedback", authenticate, addEveningFeedback);
 
 router.get("/meetings", authenticate, listClientMeetings);
 router.post("/meetings", authenticate, createClientMeetRequest);

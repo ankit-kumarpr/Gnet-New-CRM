@@ -5,9 +5,7 @@ const { PRIORITIES, STATUSES } = require("../models/DailyTask");
 const User = require("../models/User");
 const Client = require("../models/Client");
 const Project = require("../models/Project");
-const ClientEveningReport = require("../models/ClientEveningReport");
 const SoftwareSetting = require("../models/SoftwareSetting");
-const { downlineIds } = require("../utils/reporting");
 const { notify } = require("../utils/notify");
 
 const STATUS_LABELS = {
@@ -44,7 +42,7 @@ const isAdmin = (user) => user?.userType === "ADMIN";
 
 const TASK_ACCESS = ["VIEW_DAILY_TASKS", "MANAGE_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "DELETE_DAILY_TASKS"];
 
-// VIEW_DAILY_TASKS = own/team assigned tasks. Only manage/admin see every task.
+// Employees see only their own todos. Admin / MANAGE_DAILY_TASKS see everyone.
 const seesEveryTask = (user) => isAdmin(user) || permissionGranted(user, ["MANAGE_DAILY_TASKS"]);
 
 const readText = (value, max, label, { required = false } = {}) => {
@@ -126,6 +124,11 @@ const buildTaskFilter = async (user, query = {}) => {
         filter.assignee = query.assignee;
     }
 
+    if (query.project) {
+        if (!mongoose.Types.ObjectId.isValid(query.project)) fail("Invalid project");
+        filter.project = query.project;
+    }
+
     if (query.date) filter.date = dayRange(query.date);
     const span = dateSpan(query.from, query.to);
     if (span) filter.date = span;
@@ -155,99 +158,120 @@ const buildTaskFilter = async (user, query = {}) => {
 
 const visiblePeople = async (user) => {
     if (seesEveryTask(user)) return null;
-    const downline = await downlineIds(user._id);
-    return [user._id, ...downline];
+    // Employees only see themselves — no downline peeking at others' todos.
+    return [user._id];
 };
 
 const canAssignTo = async (user, assigneeId) => {
     if (seesEveryTask(user)) return true;
-    const allowed = new Set((await visiblePeople(user)).map((id) => String(id)));
-    return allowed.has(String(assigneeId));
+    return String(assigneeId) === String(user._id);
 };
 
-const loadDownlineSet = async (user) => {
-    if (!user || isAdmin(user) || seesEveryTask(user)) return null;
-    return new Set((await downlineIds(user._id)).map((id) => String(id)));
-};
-
-const canSeeTask = async (task, user, downlineSet = null) => {
+const canSeeTask = async (task, user) => {
     if (!task) return false;
     if (seesEveryTask(user)) return true;
     const assigneeId = String(task.assignee?._id || task.assignee);
-    if (assigneeId === String(user._id)) return true;
-    if (String(task.createdBy?._id || task.createdBy) === String(user._id)) return true;
-    const downline = downlineSet || await loadDownlineSet(user);
-    return downline ? downline.has(assigneeId) : false;
+    return assigneeId === String(user._id);
 };
 
-const canEditTask = async (task, user, downlineSet = null) => {
+const canEditTask = async (task, user) => {
     if (!task) return false;
-    if (isAdmin(user)) return true;
-    if (String(task.createdBy?._id || task.createdBy) === String(user._id)) return true;
+    if (seesEveryTask(user)) return true;
     const assigneeId = String(task.assignee?._id || task.assignee);
-    if (assigneeId === String(user._id)) return true;
-    const downline = downlineSet || await loadDownlineSet(user);
-    return downline ? downline.has(assigneeId) : false;
+    return assigneeId === String(user._id);
 };
 
-const canDeleteTask = async (task, user, downlineSet = null) => {
+const canDeleteTask = async (task, user) => {
     if (!task) return false;
-    if (isAdmin(user)) return true;
-    if (String(task.createdBy?._id || task.createdBy) === String(user._id)) return true;
+    if (seesEveryTask(user)) return true;
     const assigneeId = String(task.assignee?._id || task.assignee);
-    const downline = downlineSet || await loadDownlineSet(user);
-    return downline ? downline.has(assigneeId) : false;
+    return assigneeId === String(user._id);
 };
 
 const withPeople = (query) => query
     .populate("assignee", "name")
     .populate("createdBy", "name")
     .populate("client", "name clientId")
-    .populate("project", "name");
+    .populate("project", "name")
+    .populate("service", "name");
 
-/** Projects this user is actually on — used for employee self-todos. Admin sees all. */
-const assignedProjectsForUser = async (user) => {
-    if (isAdmin(user)) {
-        return Project.find({})
-            .select("name client reportingManager")
-            .populate("client", "name clientId")
-            .sort({ name: 1 })
-            .limit(500)
-            .lean();
-    }
-
-    const uid = user._id;
-    // Strict: only projects where employee is RM / working member / service assignee.
-    // Do NOT use MANAGE_DAILY_TASKS here — that was exposing every project in the todo dropdown.
-    return Project.find({
-        $or: [
-            { reportingManager: uid },
-            { workingEmployees: uid },
-            { "serviceAssignments.employee": uid },
-        ],
-    })
-        .select("name client reportingManager")
+/** Projects where this user has a service assignment (for self create dropdown). */
+const assignedProjectsForUser = async (user) => (
+    Project.find({ "serviceAssignments.employee": user._id })
+        .select("name client serviceAssignments")
         .populate("client", "name clientId")
+        .populate("serviceAssignments.service", "name")
         .sort({ name: 1 })
         .limit(500)
-        .lean();
+        .lean()
+);
+
+/** Flatten to one option per (project, service) assigned to this user. */
+const projectServiceOptionsForUser = async (user) => {
+    const projects = await assignedProjectsForUser(user);
+    const options = [];
+    for (const project of projects || []) {
+        const clientId = project.client?._id || project.client;
+        const clientName = project.client?.name || "";
+        const mine = (project.serviceAssignments || []).filter(
+            (row) => String(row.employee?._id || row.employee) === String(user._id)
+        );
+        for (const row of mine) {
+            const serviceId = row.service?._id || row.service;
+            if (!serviceId) continue;
+            options.push({
+                _id: `${project._id}:${serviceId}`,
+                projectId: project._id,
+                name: project.name || "",
+                client: clientId,
+                clientName,
+                clientId: project.client?.clientId || "",
+                serviceId,
+                serviceName: row.service?.name || "",
+            });
+        }
+    }
+    return options;
 };
 
 const readClientProject = async (body, user) => {
     const projectId = String(body.project || "").trim();
+    const serviceId = String(body.service || "").trim();
     if (!projectId || !mongoose.Types.ObjectId.isValid(projectId)) {
         fail("Select an assigned project");
     }
-    const allowed = await assignedProjectsForUser(user);
-    const project = allowed.find((row) => String(row._id) === projectId);
-    if (!project) fail("You can only add todos on projects assigned to you", 403);
+    if (!serviceId || !mongoose.Types.ObjectId.isValid(serviceId)) {
+        fail("Select your assigned service on this project");
+    }
+
+    const project = await Project.findById(projectId)
+        .select("name client serviceAssignments")
+        .populate("client", "name clientId")
+        .populate("serviceAssignments.service", "name")
+        .lean();
+    if (!project) fail("Project not found", 404);
+
+    const assignment = (project.serviceAssignments || []).find(
+        (row) => String(row.service?._id || row.service) === serviceId
+    );
+    if (!assignment) fail("Service is not on this project", 403);
+
+    if (!seesEveryTask(user)) {
+        if (String(assignment.employee?._id || assignment.employee) !== String(user._id)) {
+            fail("You can only add todos on your assigned service", 403);
+        }
+    }
+
     const clientId = project.client?._id || project.client;
     if (!clientId) fail("Selected project has no client");
+
     return {
         project: project._id,
         projectName: project.name || "",
         client: clientId,
         clientName: project.client?.name || "",
+        service: assignment.service?._id || assignment.service,
+        serviceName: assignment.service?.name || "",
     };
 };
 
@@ -277,15 +301,16 @@ const readProgress = (body, { requireProgress = false } = {}) => {
     const workDone = readText(body.workDone, 2000, "Work done");
     const pendingWork = readText(body.pendingWork, 2000, "Pending work");
 
-    if (requireProgress && !workDone) fail("Enter what work was completed");
-    if (status === "PARTIAL" && (requireProgress || pendingWork || workDone) && !pendingWork) {
-        fail("Enter what is still pending");
-    }
     if (status === "DONE") {
-        return { status, workDone, pendingWork: "" };
+        return { status, workDone: workDone || "", pendingWork: "" };
+    }
+    if (status === "PARTIAL") {
+        if (requireProgress && !workDone) fail("Enter what was completed (partial)");
+        if (requireProgress && !pendingWork) fail("Enter what is still pending");
+        return { status, workDone, pendingWork };
     }
     if (status === "PENDING") {
-        return { status, workDone: workDone || "", pendingWork: "" };
+        return { status, workDone: "", pendingWork: "" };
     }
     return { status, workDone, pendingWork };
 };
@@ -299,7 +324,8 @@ const readFields = async (body, user) => {
     if (!PRIORITIES.includes(priority)) fail("Select a valid priority");
     const progress = readProgress(body, { requireProgress: false });
     const link = await readClientProject(body, user);
-    const assigneeRaw = body.assignee || user._id;
+    // Employees always create for themselves; admin may pick assignee.
+    const assigneeRaw = seesEveryTask(user) ? (body.assignee || user._id) : user._id;
     return {
         assignee: await readAssignee(assigneeRaw, user),
         date: readDay(body.date),
@@ -318,18 +344,10 @@ const getDailyTaskOptions = async (req, res, next) => {
         const visible = await visiblePeople(req.user);
         if (visible) peopleFilter._id = { $in: visible };
 
-        const [employees, projects] = await Promise.all([
+        const [employees, projectOptions] = await Promise.all([
             User.find(peopleFilter).select("name").sort({ name: 1 }).limit(500).lean(),
-            assignedProjectsForUser(req.user),
+            projectServiceOptionsForUser(req.user),
         ]);
-
-        const projectOptions = (projects || []).map((row) => ({
-            _id: row._id,
-            name: row.name,
-            client: row.client?._id || row.client,
-            clientName: row.client?.name || "",
-            clientId: row.client?.clientId || "",
-        }));
 
         res.status(200).json({
             success: true,
@@ -338,6 +356,7 @@ const getDailyTaskOptions = async (req, res, next) => {
                 projects: projectOptions,
                 priorities: PRIORITIES,
                 statuses: STATUSES,
+                canSeeAll: seesEveryTask(req.user),
             },
         });
     } catch (error) {
@@ -348,6 +367,16 @@ const getDailyTaskOptions = async (req, res, next) => {
 const createDailyTask = async (req, res, next) => {
     try {
         const fields = await readFields(req.body, req.user);
+        const dayEnd = new Date(fields.date);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+        const locked = await DailyTask.exists({
+            assignee: fields.assignee,
+            date: { $gte: fields.date, $lt: dayEnd },
+            submitted: true,
+        });
+        if (locked && !seesEveryTask(req.user)) {
+            fail("This day is already submitted — cannot add more todos");
+        }
         const task = await DailyTask.create({ ...fields, createdBy: req.user._id });
         const data = await withPeople(DailyTask.findById(task._id)).lean();
         res.status(201).json({
@@ -365,7 +394,7 @@ const createDailyTask = async (req, res, next) => {
 
 const getDailyTasks = async (req, res, next) => {
     try {
-        const { search, assignee, date, status, priority, page = 1, limit = 10 } = req.query;
+        const { search, assignee, project, date, from, to, status, priority, page = 1, limit = 10 } = req.query;
         const { pageNum, limitNum, skip } = parsePagination(page, limit);
         const filter = {};
         const clauses = [];
@@ -382,7 +411,25 @@ const getDailyTasks = async (req, res, next) => {
             }
             filter.assignee = assignee;
         }
-        if (date) filter.date = dayRange(date);
+        if (project) {
+            if (!mongoose.Types.ObjectId.isValid(project)) {
+                return res.status(400).json({ success: false, message: "Invalid project" });
+            }
+            filter.project = project;
+        }
+        if (from || to) {
+            try {
+                const span = dateSpan(from, to);
+                if (span) filter.date = span;
+            } catch (error) {
+                if (error.status) {
+                    return res.status(error.status).json({ success: false, message: error.message });
+                }
+                throw error;
+            }
+        } else if (date) {
+            filter.date = dayRange(date);
+        }
         if (status) {
             const statuses = [...new Set(String(status).split(",").map((item) => item.trim()).filter(Boolean))];
             if (!statuses.length || statuses.some((item) => !STATUSES.includes(item))) {
@@ -436,16 +483,14 @@ const getDailyTasks = async (req, res, next) => {
         counts.OPEN = (counts.PENDING || 0) + (counts.PARTIAL || 0);
         counts.ALL = STATUSES.reduce((sum, item) => sum + (counts[item] || 0), 0);
 
-        const downlineSet = await loadDownlineSet(req.user);
-        const data = rows.map((row) => presentTask(row, {
-            canEdit: isAdmin(req.user)
-                || String(row.createdBy?._id || row.createdBy) === String(req.user._id)
-                || String(row.assignee?._id || row.assignee) === String(req.user._id)
-                || Boolean(downlineSet?.has(String(row.assignee?._id || row.assignee))),
-            canDelete: isAdmin(req.user)
-                || String(row.createdBy?._id || row.createdBy) === String(req.user._id)
-                || Boolean(downlineSet?.has(String(row.assignee?._id || row.assignee))),
-        }));
+        const data = rows.map((row) => {
+            const own = String(row.assignee?._id || row.assignee) === String(req.user._id);
+            const all = seesEveryTask(req.user);
+            return presentTask(row, {
+                canEdit: all || own,
+                canDelete: all || own,
+            });
+        });
 
         res.status(200).json({
             success: true,
@@ -518,29 +563,172 @@ const updateDailyTaskStatus = async (req, res, next) => {
         if (!(await canEditTask(task, req.user))) {
             return res.status(404).json({ success: false, message: "Task not found" });
         }
+        if (task.submitted && !seesEveryTask(req.user)) {
+            return res.status(400).json({ success: false, message: "Day already submitted — cannot change todos" });
+        }
 
-        const progress = readProgress(req.body, { requireProgress: true });
+        const status = String(req.body.status || "").toUpperCase();
+        const progress = readProgress(req.body, {
+            requireProgress: status === "PARTIAL" || status === "DONE",
+        });
+        // DONE note is optional — don't force workDone text.
+        if (status === "DONE") {
+            progress.workDone = readText(req.body.workDone, 2000, "Work done") || task.workDone || task.work || task.title || "";
+            progress.pendingWork = "";
+        }
         Object.assign(task, progress);
         await task.save();
         const data = await withPeople(DailyTask.findById(task._id)).lean();
 
-        const { notify } = require("../utils/notify");
-        const who = data.assignee?.name || req.user.name || "Employee";
+        res.status(200).json({
+            success: true,
+            data: presentTask(data, {
+                canEdit: !data.submitted || seesEveryTask(req.user),
+                canDelete: (!data.submitted || seesEveryTask(req.user)) && await canDeleteTask(data, req.user),
+            }),
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        next(error);
+    }
+};
+
+/** Employee final submit for a date — locks the day's todos and notifies admin. */
+const submitDailyTasksDay = async (req, res, next) => {
+    try {
+        const day = readDay(req.body.date || new Date().toISOString().slice(0, 10));
+        const dayEnd = new Date(day);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+        const assigneeId = seesEveryTask(req.user) && req.body.assignee
+            ? await readAssignee(req.body.assignee, req.user)
+            : req.user._id;
+
+        const filter = {
+            assignee: assigneeId,
+            date: { $gte: day, $lt: dayEnd },
+        };
+        const tasks = await DailyTask.find(filter);
+        if (!tasks.length) fail("No todos for this date. Add todos first.");
+
+        const already = tasks.every((row) => row.submitted);
+        if (already) fail("This day's todos are already submitted");
+
+        const now = new Date();
+        for (const task of tasks) {
+            task.submitted = true;
+            task.submittedAt = now;
+            await task.save();
+        }
+
+        const summary = {
+            total: tasks.length,
+            done: tasks.filter((row) => row.status === "DONE").length,
+            partial: tasks.filter((row) => row.status === "PARTIAL").length,
+            pending: tasks.filter((row) => row.status === "PENDING" || row.status === "HOLD").length,
+        };
+
+        const who = req.user.name || "Employee";
         await notify({
-            type: "DAILY_TASK_UPDATE",
-            title: `${who} submitted evening update`,
-            body: `${data.title} · ${progress.status}`,
-            href: "/dashboard/daily-tasks",
+            type: "DAILY_TASK_SUBMIT",
+            title: `${who} submitted daily todos`,
+            body: `${summary.done} done · ${summary.partial} partial · ${summary.pending} pending`,
+            href: `/dashboard/todo-evening-summary?date=${String(req.body.date || "").slice(0, 10)}&assignee=${assigneeId}`,
             actorId: req.user._id,
             extraUserIds: [],
         });
 
         res.status(200).json({
             success: true,
-            data: presentTask(data, {
-                canEdit: true,
-                canDelete: await canDeleteTask(data, req.user),
-            }),
+            message: "Day submitted",
+            data: { date: day, submittedAt: now, summary },
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        next(error);
+    }
+};
+
+/** Admin: one employee + one date evening-style summary (optional project filter). */
+const getDailyTaskDaySummary = async (req, res, next) => {
+    try {
+        if (!seesEveryTask(req.user)) {
+            return res.status(403).json({ success: false, message: "Only admin can view evening summary" });
+        }
+        const dateRaw = String(req.query.date || "").trim();
+        const assignee = String(req.query.assignee || "").trim();
+        const project = String(req.query.project || "").trim();
+        if (!dateRaw) return res.status(400).json({ success: false, message: "Select a date" });
+        if (!assignee || !mongoose.Types.ObjectId.isValid(assignee)) {
+            return res.status(400).json({ success: false, message: "Select an employee" });
+        }
+
+        const day = readDay(dateRaw);
+        const dayEnd = new Date(day);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+        const filter = {
+            assignee,
+            date: { $gte: day, $lt: dayEnd },
+        };
+        if (project) {
+            if (!mongoose.Types.ObjectId.isValid(project)) {
+                return res.status(400).json({ success: false, message: "Invalid project" });
+            }
+            filter.project = project;
+        }
+
+        const [person, tasks] = await Promise.all([
+            User.findById(assignee).select("name department").populate("department", "name").lean(),
+            withPeople(DailyTask.find(filter)).sort({ projectName: 1, createdAt: 1 }).lean(),
+        ]);
+
+        const byProject = new Map();
+        for (const task of tasks) {
+            const pid = String(task.project?._id || task.project || "none");
+            if (!byProject.has(pid)) {
+                byProject.set(pid, {
+                    projectId: pid === "none" ? null : pid,
+                    projectName: task.project?.name || task.projectName || "No project",
+                    clientName: task.client?.name || task.clientName || "",
+                    done: [],
+                    partial: [],
+                    pending: [],
+                });
+            }
+            const bucket = byProject.get(pid);
+            const row = {
+                _id: task._id,
+                title: task.title,
+                work: task.work,
+                serviceName: task.serviceName || task.service?.name || "",
+                status: task.status,
+                workDone: task.workDone || "",
+                pendingWork: task.pendingWork || "",
+                submitted: Boolean(task.submitted),
+            };
+            if (task.status === "DONE") bucket.done.push(row);
+            else if (task.status === "PARTIAL") bucket.partial.push(row);
+            else bucket.pending.push(row);
+        }
+
+        const projects = [...byProject.values()];
+        const flat = tasks;
+        const summary = {
+            total: flat.length,
+            done: flat.filter((row) => row.status === "DONE").length,
+            partial: flat.filter((row) => row.status === "PARTIAL").length,
+            pending: flat.filter((row) => row.status !== "DONE" && row.status !== "PARTIAL").length,
+            submitted: flat.length > 0 && flat.every((row) => row.submitted),
+            submittedAt: flat.find((row) => row.submittedAt)?.submittedAt || null,
+        };
+
+        res.status(200).json({
+            success: true,
+            data: {
+                date: day,
+                employee: person ? { _id: person._id, name: person.name, department: person.department?.name || "" } : null,
+                summary,
+                projects,
+            },
         });
     } catch (error) {
         if (error.status) return res.status(error.status).json({ success: false, message: error.message });
@@ -774,6 +962,9 @@ const deleteDailyTask = async (req, res, next) => {
         if (!(await canDeleteTask(task, req.user))) {
             return res.status(404).json({ success: false, message: "Task not found" });
         }
+        if (task.submitted && !seesEveryTask(req.user)) {
+            return res.status(400).json({ success: false, message: "Day already submitted — cannot delete todos" });
+        }
         task.isDeleted = true;
         task.deletedAt = new Date();
         task.deletedBy = req.user._id;
@@ -792,149 +983,260 @@ const deleteDailyTask = async (req, res, next) => {
     }
 };
 
-/** Build / refresh evening report lines from the employee's own todos for the day. */
-const pushEveningReportFromTodos = async (req, res, next) => {
-    try {
-        const day = readDay(req.body.date || new Date().toISOString().slice(0, 10));
-        const dayEnd = new Date(day);
-        dayEnd.setDate(dayEnd.getDate() + 1);
-        const onlyClient = String(req.body.client || "").trim();
+const pct = (done, total) => (total > 0 ? Math.round((done / total) * 100) : 0);
 
-        const filter = {
-            assignee: req.user._id,
-            date: { $gte: day, $lt: dayEnd },
-            client: { $ne: null },
+const workItemsStats = (items = []) => {
+    const rows = items || [];
+    if (!rows.length) return { total: 0, done: 0, percent: 0 };
+    const weighted = rows.some((item) => Number(item.weight) > 0);
+    if (weighted) {
+        const totalWeight = rows.reduce((sum, item) => sum + (Number(item.weight) || 0), 0) || rows.length;
+        const doneWeight = rows
+            .filter((item) => item.status === "DONE")
+            .reduce((sum, item) => sum + (Number(item.weight) || 0), 0);
+        return {
+            total: rows.length,
+            done: rows.filter((item) => item.status === "DONE").length,
+            percent: Math.round((doneWeight / totalWeight) * 100),
         };
-        if (onlyClient) {
-            if (!mongoose.Types.ObjectId.isValid(onlyClient)) fail("Invalid client");
-            filter.client = onlyClient;
+    }
+    const done = rows.filter((item) => item.status === "DONE").length;
+    return { total: rows.length, done, percent: pct(done, rows.length) };
+};
+
+/** Admin progress report: todos + assigned work lines, by employee/project/department. */
+const getDailyTaskProgress = async (req, res, next) => {
+    try {
+        if (!seesEveryTask(req.user)) {
+            return res.status(403).json({ success: false, message: "Only admin can view progress report" });
         }
 
-        const tasks = await DailyTask.find(filter).sort({ createdAt: 1 }).lean();
-        if (!tasks.length) fail("No todos found for this date. Add todos first.");
-
-        const byClient = new Map();
-        for (const task of tasks) {
-            const cid = String(task.client);
-            if (!byClient.has(cid)) byClient.set(cid, []);
-            byClient.get(cid).push(task);
+        const { from, to, assignee, project, department } = req.query;
+        const todoFilter = {};
+        if (assignee) {
+            if (!mongoose.Types.ObjectId.isValid(assignee)) {
+                return res.status(400).json({ success: false, message: "Invalid employee" });
+            }
+            todoFilter.assignee = assignee;
+        }
+        if (project) {
+            if (!mongoose.Types.ObjectId.isValid(project)) {
+                return res.status(400).json({ success: false, message: "Invalid project" });
+            }
+            todoFilter.project = project;
+        }
+        if (from || to) {
+            try {
+                const span = dateSpan(from, to);
+                if (span) todoFilter.date = span;
+            } catch (error) {
+                if (error.status) {
+                    return res.status(error.status).json({ success: false, message: error.message });
+                }
+                throw error;
+            }
         }
 
-        const results = [];
-        for (const [clientId, rows] of byClient.entries()) {
-            const client = await Client.findById(clientId).select("name reportingManager").lean();
-            if (!client) continue;
+        const todos = await DailyTask.find(todoFilter)
+            .select("assignee project status")
+            .populate("assignee", "name department")
+            .populate("project", "name")
+            .lean();
 
-            let report = await ClientEveningReport.findOne({ client: clientId, date: day });
-            if (report && report.status === "APPROVED") {
-                results.push({
-                    clientId,
-                    clientName: client.name,
-                    skipped: true,
-                    reason: "Already approved — ask RM to send back if you need changes",
-                    reportId: report._id,
+        const byEmpProj = new Map();
+        for (const row of todos) {
+            const empId = String(row.assignee?._id || row.assignee || "none");
+            const projId = String(row.project?._id || row.project || "none");
+            const key = `${empId}::${projId}`;
+            if (!byEmpProj.has(key)) {
+                byEmpProj.set(key, {
+                    employeeId: empId === "none" ? null : empId,
+                    employeeName: row.assignee?.name || "—",
+                    departmentId: row.assignee?.department ? String(row.assignee.department) : null,
+                    projectId: projId === "none" ? null : projId,
+                    projectName: row.project?.name || "No project",
+                    total: 0,
+                    done: 0,
                 });
-                continue;
             }
+            const bucket = byEmpProj.get(key);
+            bucket.total += 1;
+            if (row.status === "DONE") bucket.done += 1;
+        }
 
-            if (!report) {
-                report = await ClientEveningReport.create({
-                    client: clientId,
-                    date: day,
-                    status: "DRAFT",
-                    items: [],
-                    notes: "",
-                    reportingManager: client.reportingManager || null,
-                    contributors: [req.user._id],
-                    generatedAt: new Date(),
+        // Work-item progress from project assignments (not date-bound).
+        const projectFilter = {};
+        if (project && mongoose.Types.ObjectId.isValid(project)) projectFilter._id = project;
+        if (assignee && mongoose.Types.ObjectId.isValid(assignee)) {
+            projectFilter["serviceAssignments.employee"] = assignee;
+        }
+        const projects = await Project.find(projectFilter)
+            .select("name serviceAssignments")
+            .populate("serviceAssignments.employee", "name department")
+            .lean();
+
+        const workByEmpProj = new Map();
+        for (const proj of projects || []) {
+            for (const row of proj.serviceAssignments || []) {
+                const empId = String(row.employee?._id || row.employee || "");
+                if (!empId) continue;
+                if (assignee && empId !== String(assignee)) continue;
+                const stats = workItemsStats(row.workItems || []);
+                if (!stats.total) continue;
+                const key = `${empId}::${proj._id}`;
+                const prev = workByEmpProj.get(key) || {
+                    employeeId: empId,
+                    employeeName: row.employee?.name || "—",
+                    departmentId: row.employee?.department ? String(row.employee.department) : null,
+                    projectId: String(proj._id),
+                    projectName: proj.name || "",
+                    workTotal: 0,
+                    workDone: 0,
+                    workWeightTotal: 0,
+                    workWeightDone: 0,
+                };
+                prev.workTotal += stats.total;
+                prev.workDone += stats.done;
+                const items = row.workItems || [];
+                for (const item of items) {
+                    const w = Number(item.weight) || 0;
+                    prev.workWeightTotal += w > 0 ? w : 1;
+                    if (item.status === "DONE") prev.workWeightDone += w > 0 ? w : 1;
+                }
+                workByEmpProj.set(key, prev);
+            }
+        }
+
+        const keys = new Set([...byEmpProj.keys(), ...workByEmpProj.keys()]);
+        let byEmployeeProject = [...keys].map((key) => {
+            const todo = byEmpProj.get(key);
+            const work = workByEmpProj.get(key);
+            const total = todo?.total || 0;
+            const done = todo?.done || 0;
+            const workTotal = work?.workTotal || 0;
+            const workDone = work?.workDone || 0;
+            const workPercent = work?.workWeightTotal
+                ? Math.round((work.workWeightDone / work.workWeightTotal) * 100)
+                : 0;
+            return {
+                employeeId: todo?.employeeId || work?.employeeId || null,
+                employeeName: todo?.employeeName || work?.employeeName || "—",
+                departmentId: todo?.departmentId || work?.departmentId || null,
+                projectId: todo?.projectId || work?.projectId || null,
+                projectName: todo?.projectName || work?.projectName || "—",
+                todosTotal: total,
+                todosDone: done,
+                todosPercent: pct(done, total),
+                workTotal,
+                workDone,
+                workPercent,
+                // Combined: average of available percents (todos + work lines).
+                percent: (() => {
+                    const parts = [];
+                    if (total > 0) parts.push(pct(done, total));
+                    if (workTotal > 0) parts.push(workPercent);
+                    if (!parts.length) return 0;
+                    return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
+                })(),
+            };
+        });
+
+        if (department) {
+            const depId = String(department);
+            byEmployeeProject = byEmployeeProject.filter((row) => String(row.departmentId || "") === depId);
+        }
+
+        const byEmployeeMap = new Map();
+        for (const row of byEmployeeProject) {
+            const id = String(row.employeeId || "none");
+            if (!byEmployeeMap.has(id)) {
+                byEmployeeMap.set(id, {
+                    employeeId: row.employeeId,
+                    employeeName: row.employeeName,
+                    departmentId: row.departmentId,
+                    projects: 0,
+                    todosTotal: 0,
+                    todosDone: 0,
+                    workTotal: 0,
+                    workDone: 0,
+                    percentSum: 0,
+                    percentCount: 0,
                 });
             }
-
-            const others = (report.items || []).filter(
-                (item) => String(item.assigneeId || "") !== String(req.user._id)
-            );
-            const mine = rows.map((task) => ({
-                planId: null,
-                projectId: task.project || null,
-                projectName: task.projectName || "",
-                serviceId: null,
-                serviceName: "",
-                slotId: String(task._id),
-                label: task.title,
-                kind: "TODO",
-                status: task.status === "DONE" ? "DONE" : task.status === "PARTIAL" ? "PARTIAL" : task.status === "HOLD" ? "HOLD" : "PENDING",
-                note: [task.work, task.workDone, task.pendingWork].filter(Boolean).join(" · ").slice(0, 500),
-                assigneeId: req.user._id,
-                assigneeName: req.user.name || "",
-            }));
-
-            const who = req.user.name || "Employee";
-            const doneLines = rows
-                .filter((task) => task.status === "DONE")
-                .map((task) => `• ${task.title}${task.workDone ? ` — ${task.workDone}` : ""}`);
-            const pendingLines = rows
-                .filter((task) => task.status !== "DONE")
-                .map((task) => `• ${task.title} (${STATUS_LABELS[task.status] || task.status})`);
-
-            const autoNotes = [
-                `<p><strong>Today's work — ${who}</strong></p>`,
-                doneLines.length ? `<p><strong>Completed</strong></p><p>${doneLines.join("<br/>")}</p>` : "",
-                pendingLines.length ? `<p><strong>Pending</strong></p><p>${pendingLines.join("<br/>")}</p>` : "",
-            ].filter(Boolean).join("");
-
-            report.items = [...others, ...mine];
-            if (!(report.contributors || []).some((id) => String(id) === String(req.user._id))) {
-                report.contributors = [...(report.contributors || []), req.user._id];
+            const bucket = byEmployeeMap.get(id);
+            bucket.projects += 1;
+            bucket.todosTotal += row.todosTotal;
+            bucket.todosDone += row.todosDone;
+            bucket.workTotal += row.workTotal;
+            bucket.workDone += row.workDone;
+            if (row.todosTotal > 0 || row.workTotal > 0) {
+                bucket.percentSum += row.percent;
+                bucket.percentCount += 1;
             }
-
-            // Replace this employee's auto block; keep other contributors / RM notes.
-            const marker = `Today's work — ${who}`;
-            const existing = String(report.notes || "");
-            if (!existing.trim()) {
-                report.notes = autoNotes;
-            } else if (existing.includes(marker)) {
-                report.notes = existing.replace(
-                    new RegExp(`<p><strong>${marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</strong></p>[\\s\\S]*?(?=<p><strong>Today's work — |$)`),
-                    `${autoNotes}`
-                );
-            } else if (existing.includes("Today's work —")) {
-                report.notes = `${existing}\n${autoNotes}`;
-            } else {
-                // RM/custom notes already there — append employee block
-                report.notes = `${existing}\n${autoNotes}`;
-            }
-
-            // Submit straight to senior — no separate Open → Save → Lock for employee.
-            report.status = "LOCKED";
-            report.lockedAt = new Date();
-            report.lockedBy = req.user._id;
-            report.markModified("items");
-            await report.save();
-
-            await notify({
-                type: "EVENING_REPORT",
-                title: `Work submitted for approval: ${client.name}`,
-                body: `${who} submitted today's combined report — review & approve`,
-                href: `/dashboard/evening-reports/${report._id}`,
-                actorId: req.user._id,
-                extraUserIds: [report.reportingManager, ...(report.contributors || [])].filter(Boolean),
-            });
-
-            results.push({
-                clientId,
-                clientName: client.name,
-                skipped: false,
-                submitted: true,
-                status: "LOCKED",
-                reportId: report._id,
-                items: mine.length,
-            });
         }
+        const byEmployee = [...byEmployeeMap.values()].map((row) => ({
+            employeeId: row.employeeId,
+            employeeName: row.employeeName,
+            departmentId: row.departmentId,
+            projects: row.projects,
+            todosTotal: row.todosTotal,
+            todosDone: row.todosDone,
+            todosPercent: pct(row.todosDone, row.todosTotal),
+            workTotal: row.workTotal,
+            workDone: row.workDone,
+            workPercent: pct(row.workDone, row.workTotal),
+            percent: row.percentCount ? Math.round(row.percentSum / row.percentCount) : 0,
+        }));
+
+        const deptIds = [...new Set(byEmployee.map((row) => row.departmentId).filter(Boolean))];
+        const departments = deptIds.length
+            ? await require("../models/Department").find({ _id: { $in: deptIds } }).select("name").lean()
+            : [];
+        const deptName = new Map(departments.map((row) => [String(row._id), row.name]));
+
+        const byDepartmentMap = new Map();
+        for (const row of byEmployee) {
+            const id = String(row.departmentId || "none");
+            if (!byDepartmentMap.has(id)) {
+                byDepartmentMap.set(id, {
+                    departmentId: row.departmentId,
+                    departmentName: row.departmentId ? (deptName.get(String(row.departmentId)) || "Department") : "No department",
+                    employees: 0,
+                    todosTotal: 0,
+                    todosDone: 0,
+                    workTotal: 0,
+                    workDone: 0,
+                    percentSum: 0,
+                });
+            }
+            const bucket = byDepartmentMap.get(id);
+            bucket.employees += 1;
+            bucket.todosTotal += row.todosTotal;
+            bucket.todosDone += row.todosDone;
+            bucket.workTotal += row.workTotal;
+            bucket.workDone += row.workDone;
+            bucket.percentSum += row.percent;
+        }
+        const byDepartment = [...byDepartmentMap.values()].map((row) => ({
+            departmentId: row.departmentId,
+            departmentName: row.departmentName,
+            employees: row.employees,
+            todosTotal: row.todosTotal,
+            todosDone: row.todosDone,
+            todosPercent: pct(row.todosDone, row.todosTotal),
+            workTotal: row.workTotal,
+            workDone: row.workDone,
+            workPercent: pct(row.workDone, row.workTotal),
+            percent: row.employees ? Math.round(row.percentSum / row.employees) : 0,
+        }));
 
         res.status(200).json({
             success: true,
-            message: "Submitted to senior for approval",
-            data: results,
+            data: {
+                byEmployeeProject: byEmployeeProject.sort((a, b) => a.employeeName.localeCompare(b.employeeName)),
+                byEmployee: byEmployee.sort((a, b) => a.employeeName.localeCompare(b.employeeName)),
+                byDepartment: byDepartment.sort((a, b) => a.departmentName.localeCompare(b.departmentName)),
+            },
         });
     } catch (error) {
         if (error.status) return res.status(error.status).json({ success: false, message: error.message });
@@ -952,5 +1254,7 @@ module.exports = {
     updateDailyTaskStatus,
     exportDailyTasks,
     deleteDailyTask,
-    pushEveningReportFromTodos,
+    getDailyTaskProgress,
+    submitDailyTasksDay,
+    getDailyTaskDaySummary,
 };

@@ -11,7 +11,12 @@ import { useAuth } from "../../context/AuthContext";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { PROJECT_PRIORITIES, PROJECT_STATUSES, formatDate, priorityClass, priorityLabel, toDateInput } from "./projectOptions";
 import { ProjectStatusControl } from "./ProjectStatus";
-import { ServiceWorkPlanEditor, suggestPlanForService } from "./ServiceWorkPlanEditor";
+import {
+  ServiceWorkPlanEditor,
+  linesToWorkText,
+  toBackendWorkPlan,
+  toSimplePlan,
+} from "./ServiceWorkPlanEditor";
 import { cn } from "../../utils/cn";
 
 const selectClass = "h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#3569A8]";
@@ -31,14 +36,21 @@ const emptyForm = {
 
 const names = (people) => (people || []).map((person) => person?.name).filter(Boolean);
 
-const assignmentRows = (services, existing = [], fallbackEod = "") => {
+const assignmentRows = (services, existing = []) => {
   const byService = new Map(
     (existing || []).map((row) => [String(row.service?._id || row.service), {
       service: String(row.service?._id || row.service || ""),
       employee: String(row.employee?._id || row.employee || ""),
       work: row.work || "",
-      workPlan: row.workPlan || null,
-      eod: row.eod ? toDateInput(row.eod) : "",
+      workPlan: row.workItems?.length
+        ? {
+            mode: "SIMPLE",
+            lines: row.workItems.map((item) => ({
+              label: item.label || "",
+              percent: item.weight || 0,
+            })),
+          }
+        : toSimplePlan(row.workPlan, row.work),
     }])
   );
   return (services || []).map((service) => {
@@ -47,16 +59,14 @@ const assignmentRows = (services, existing = [], fallbackEod = "") => {
     if (current) {
       return {
         ...current,
-        eod: current.eod || fallbackEod || "",
-        workPlan: current.workPlan || suggestPlanForService(service.name),
+        workPlan: current.workPlan || toSimplePlan(null, current.work),
       };
     }
     return {
       service: String(id),
       employee: "",
       work: "",
-      eod: fallbackEod || "",
-      workPlan: suggestPlanForService(service?.name),
+      workPlan: toSimplePlan(),
     };
   });
 };
@@ -120,18 +130,7 @@ export function Projects() {
   }, [seesAll, canCreate, canEdit]);
 
   const setField = (name, value) => {
-    setForm((current) => {
-      if (name === "eod") {
-        return {
-          ...current,
-          eod: value,
-          serviceAssignments: current.serviceAssignments.map((row) => (
-            !row.eod || row.eod === current.eod ? { ...row, eod: value } : row
-          )),
-        };
-      }
-      return { ...current, [name]: value };
-    });
+    setForm((current) => ({ ...current, [name]: value }));
   };
 
   const clientServices = useMemo(() => {
@@ -144,7 +143,7 @@ export function Projects() {
     setForm((current) => ({
       ...current,
       client: clientId,
-      serviceAssignments: assignmentRows(match?.services || [], [], current.eod),
+      serviceAssignments: assignmentRows(match?.services || [], []),
     }));
   };
 
@@ -176,7 +175,7 @@ export function Projects() {
       name: row.name || "",
       description: row.description || "",
       client: String(row.client?._id || row.client || ""),
-      serviceAssignments: assignmentRows(services, row.serviceAssignments, toDateInput(row.eod)),
+      serviceAssignments: assignmentRows(services, row.serviceAssignments),
       reportingManager: String(row.reportingManager?._id || row.reportingManager || ""),
       priority: row.priority || "MEDIUM",
       eod: toDateInput(row.eod),
@@ -218,12 +217,11 @@ export function Projects() {
     if (!form.client || !clientServices.length) return;
     setForm((current) => {
       if (current.client !== form.client) return current;
-      const next = assignmentRows(clientServices, current.serviceAssignments, current.eod);
+      const next = assignmentRows(clientServices, current.serviceAssignments);
       const same = next.length === current.serviceAssignments.length
         && next.every((row, index) => (
           row.service === current.serviceAssignments[index]?.service
           && row.employee === current.serviceAssignments[index]?.employee
-          && row.eod === current.serviceAssignments[index]?.eod
         ));
       return same ? current : { ...current, serviceAssignments: next };
     });
@@ -268,35 +266,9 @@ export function Projects() {
         toast.error(`Select an employee for ${serviceName}`);
         return;
       }
-      if (!(row.eod || form.eod)) {
-        toast.error(`Set EOD for ${serviceName}`);
-        return;
-      }
-      const plan = row.workPlan;
-      if (!plan) {
-        toast.error(`Set work plan for ${serviceName}`);
-        return;
-      }
-      if (plan.mode === "QUANTITY") {
-        const total = (plan.deliverables || []).reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-        if (!total) {
-          toast.error(`Add quantities for ${serviceName}`);
-          return;
-        }
-      } else {
-        const total = (plan.phases || []).reduce((sum, item) => sum + (Number(item.percent) || 0), 0);
-        if (!total) {
-          toast.error(`Add phase % for ${serviceName}`);
-          return;
-        }
-      }
     }
     if (!form.reportingManager) {
       toast.error("Select a reporting manager");
-      return;
-    }
-    if (!form.eod) {
-      toast.error("Project EOD is required");
       return;
     }
 
@@ -307,12 +279,13 @@ export function Projects() {
       serviceAssignments: form.serviceAssignments.map((row) => ({
         service: row.service,
         employee: row.employee,
-        eod: row.eod || form.eod,
-        workPlan: row.workPlan,
+        eod: form.eod || null,
+        work: linesToWorkText(row.workPlan),
+        workPlan: toBackendWorkPlan(row.workPlan),
       })),
       reportingManager: form.reportingManager,
       priority: form.priority,
-      eod: form.eod,
+      eod: form.eod || null,
       remark: form.remark.trim(),
     };
 
@@ -419,7 +392,7 @@ export function Projects() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">EOD *</label>
+              <label className="mb-1 block text-sm font-medium text-slate-700">EOD <span className="font-normal text-slate-500">(optional)</span></label>
               <Input type="date" value={form.eod} onChange={(event) => setField("eod", event.target.value)} disabled={saving} />
             </div>
           </div>
@@ -432,7 +405,7 @@ export function Projects() {
           <div className="space-y-3">
             <div>
               <p className="text-sm font-medium text-slate-700">Service assignments *</p>
-              <p className="mt-0.5 text-xs text-slate-500">Assign an employee, EOD, and work detail per service. Project EOD is the default — you can set a different EOD per service.</p>
+              <p className="mt-0.5 text-xs text-slate-500">Assign an employee per service. Work lines (+) are optional and use %.</p>
             </div>
             {!form.client ? (
               <p className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">Select a client to load their services.</p>
@@ -450,34 +423,21 @@ export function Projects() {
                           <p className="text-sm font-semibold text-slate-900">{service?.name || "Service"}</p>
                         </div>
                       </div>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-0.5 block text-xs font-medium text-slate-700">Employee *</label>
-                          <select
-                            className={compactSelectClass}
-                            value={row.employee}
-                            onChange={(event) => setAssignment(row.service, "employee", event.target.value)}
-                            disabled={saving}
-                          >
-                            <option value="">Select</option>
-                            {options.map((person) => <option key={person._id} value={person._id}>{person.name}</option>)}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="mb-0.5 block text-xs font-medium text-slate-700">EOD *</label>
-                          <Input
-                            type="date"
-                            className="h-8 px-2 py-0.5 text-sm"
-                            value={row.eod || form.eod || ""}
-                            onChange={(event) => setAssignment(row.service, "eod", event.target.value)}
-                            disabled={saving}
-                          />
-                        </div>
+                      <div>
+                        <label className="mb-0.5 block text-xs font-medium text-slate-700">Employee *</label>
+                        <select
+                          className={compactSelectClass}
+                          value={row.employee}
+                          onChange={(event) => setAssignment(row.service, "employee", event.target.value)}
+                          disabled={saving}
+                        >
+                          <option value="">Select</option>
+                          {options.map((person) => <option key={person._id} value={person._id}>{person.name}</option>)}
+                        </select>
                       </div>
                       <div className="mt-2">
                         <ServiceWorkPlanEditor
                           compact
-                          serviceName={service?.name}
                           value={row.workPlan}
                           disabled={saving}
                           onChange={(workPlan) => setAssignmentPlan(row.service, workPlan)}

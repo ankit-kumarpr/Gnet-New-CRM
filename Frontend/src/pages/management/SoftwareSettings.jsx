@@ -42,9 +42,6 @@ export function SoftwareSettings() {
   const [ringtoneName, setRingtoneName] = useState("");
   const [uploadingRingtone, setUploadingRingtone] = useState(false);
   const ringtoneRef = useRef(null);
-  const [eveningEnabled, setEveningEnabled] = useState(true);
-  const [eveningTime, setEveningTime] = useState("18:30");
-  const [savingEvening, setSavingEvening] = useState(false);
 
   const apply = (data) => {
     setCompanyName(data?.companyName || "");
@@ -59,8 +56,6 @@ export function SoftwareSettings() {
     setNotifyToast(data?.notificationDefaults?.toastEnabled !== false);
     setRingtoneUrl(data?.notificationDefaults?.ringtoneUrl || "");
     setRingtoneName(data?.notificationDefaults?.ringtoneName || "");
-    setEveningEnabled(data?.eveningReportEnabled !== false);
-    setEveningTime(data?.eveningReportTime || "18:30");
   };
 
   useEffect(() => {
@@ -216,22 +211,6 @@ export function SoftwareSettings() {
     }
   };
 
-  const saveEveningReport = async () => {
-    try {
-      setSavingEvening(true);
-      const res = await api.patch("/admin/settings", {
-        eveningReportEnabled: eveningEnabled,
-        eveningReportTime: eveningTime,
-      });
-      apply(res.data.data);
-      toast.success("Evening report schedule saved");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to save evening schedule");
-    } finally {
-      setSavingEvening(false);
-    }
-  };
-
   const saveNotifyDefaults = async () => {
     try {
       setSavingNotify(true);
@@ -352,33 +331,6 @@ export function SoftwareSettings() {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={useHere} disabled={locating || savingOffice}>{locating ? "Reading location..." : "Use my current location"}</Button>
           <Button type="button" onClick={saveOffice} disabled={savingOffice || locating}>{savingOffice ? "Saving..." : "Save office"}</Button>
-        </div>
-      </section>
-
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">Evening client reports</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Evening reports are manual. This setting is legacy — employees log work per client, then RM lock → approve → client sees it.
-          </p>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={eveningEnabled}
-            onChange={(event) => setEveningEnabled(event.target.checked)}
-            disabled={savingEvening}
-          />
-          Legacy: auto-generate (now off / unused — reports are manual)
-        </label>
-        <div className="max-w-xs">
-          <label className="mb-1 block text-xs font-medium text-slate-600">Legacy run time (HH:mm)</label>
-          <Input type="time" value={eveningTime} onChange={(event) => setEveningTime(event.target.value)} disabled={savingEvening} />
-        </div>
-        <div className="flex justify-end">
-          <Button type="button" onClick={saveEveningReport} disabled={savingEvening}>
-            {savingEvening ? "Saving..." : "Save"}
-          </Button>
         </div>
       </section>
 

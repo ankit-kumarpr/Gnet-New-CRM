@@ -8,9 +8,6 @@ import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { formatDate, formatDateTime, priorityClass, priorityLabel } from "./projectOptions";
 import { ProjectStatusControl } from "./ProjectStatus";
-import { ClientWorkPlans } from "./ClientWorkPlans";
-import { ProjectDeliveryPanel } from "./ProjectDeliveryPanel";
-import { SHOW_LEGACY_WORK_PLANS } from "../../constants/projectDelivery";
 import { cn } from "../../utils/cn";
 import { getServiceIcon, serviceIconTone } from "../../utils/serviceIcons";
 
@@ -67,7 +64,6 @@ export function ProjectView() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate("/dashboard/evening-reports")}>Evening reports</Button>
           {canEdit && (
             <Button onClick={() => navigate("/dashboard/projects", { state: { editId: project._id } })}>
               <Pencil className="mr-2 h-4 w-4" />
@@ -113,7 +109,7 @@ export function ProjectView() {
             )}
           </div>
           <p className="flex items-start gap-2"><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-[#3569A8]" />Reporting {project.reportingManager?.name || "—"}</p>
-          <p className="flex items-start gap-2"><Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#3569A8]" />EOD {formatDate(project.eod)}</p>
+          <p className="flex items-start gap-2"><Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#3569A8]" />EOD {project.eod ? formatDate(project.eod) : "Not set"}</p>
           {project.status === "HOLD" && project.heldAt && (
             <p className="flex items-start gap-2 text-orange-700">
               <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
@@ -134,6 +130,9 @@ export function ProjectView() {
             {assignments.map((row, index) => {
               const serviceName = row.service?.name || "Service";
               const Icon = getServiceIcon(serviceName);
+              const items = row.workItems || [];
+              const done = items.filter((item) => item.status === "DONE").length;
+              const percent = items.length ? Math.round((done / items.length) * 100) : 0;
               return (
                 <div key={`${row.service?._id || index}`} className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -145,8 +144,22 @@ export function ProjectView() {
                     </p>
                     <p className="text-sm font-medium text-[#3569A8]">{row.employee?.name || "Unassigned"}</p>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">EOD {formatDate(row.eod || project.eod)}</p>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{row.work || "—"}</p>
+                  {items.length ? (
+                    <div className="mt-2 space-y-1">
+                      <p className="text-xs text-slate-500">{done}/{items.length} done · {percent}%</p>
+                      {items.map((item) => (
+                        <p key={item.key} className="text-sm text-slate-700">
+                          <span className={item.status === "DONE" ? "text-[#16A36A]" : "text-slate-400"}>
+                            {item.status === "DONE" ? "✓" : "○"}
+                          </span>{" "}
+                          {item.label}
+                          {item.weight > 0 ? ` (${item.weight}%)` : ""}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">No work lines</p>
+                  )}
                 </div>
               );
             })}
@@ -168,17 +181,6 @@ export function ProjectView() {
         <p className="mt-3 whitespace-pre-wrap text-sm text-slate-900">{project.remark || "—"}</p>
       </section>
 
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">Project delivery</h3>
-        <ProjectDeliveryPanel projectId={project._id} />
-      </section>
-
-      {SHOW_LEGACY_WORK_PLANS && project.client?._id && (
-        <ClientWorkPlans
-          client={project.client}
-          project={project}
-        />
-      )}
     </div>
   );
 }

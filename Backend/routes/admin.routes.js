@@ -71,21 +71,6 @@ const {
     importClients,
 } = require("../controllers/client.controller");
 const {
-    getPlanDefaults,
-    getPlanEmployees,
-    listClientPlans,
-    listProjectPlans,
-    getPlanById,
-    createPlan,
-    updatePlan,
-    updateProgress,
-    updateSlot,
-    deletePlan,
-    getDailyPlanBoard,
-    getDailyPlanAlerts,
-    exportDailyPlanBoard,
-} = require("../controllers/clientWorkPlan.controller");
-const {
     createLead,
     getLeads,
     getLeadById,
@@ -159,7 +144,9 @@ const {
     updateDailyTaskStatus,
     exportDailyTasks,
     deleteDailyTask,
-    pushEveningReportFromTodos,
+    getDailyTaskProgress,
+    submitDailyTasksDay,
+    getDailyTaskDaySummary,
 } = require("../controllers/dailyTask.controller");
 const {
     getNotificationFeed,
@@ -174,21 +161,6 @@ const {
     updateTicketStatus,
     deleteTicket
 } = require("../controllers/ticket.controller");
-const {
-    listEveningReports,
-    listTodayApproved,
-    listReportClients,
-    createEveningReport,
-    getEveningReport,
-    updateEveningReport,
-    deleteEveningReport,
-    lockEveningReport,
-    approveEveningReport,
-    rejectEveningReport,
-    unlockEveningReport,
-    addEveningFeedback,
-    generateNow,
-} = require("../controllers/eveningReport.controller");
 const {
     listStaffMeetings,
     getMeeting,
@@ -205,7 +177,9 @@ const {
     getProjectById,
     updateProject,
     updateProjectStatus,
-    deleteProject
+    deleteProject,
+    getMyWorkItems,
+    updateWorkItemStatus,
 } = require("../controllers/project.controller");
 const {
     createInterview,
@@ -300,19 +274,6 @@ router.patch("/clients/:id/payments/:paymentId/paid", checkPermission("EDIT_CLIE
 router.put("/clients/:id/permissions", checkPermission("MANAGE_PERMISSIONS"), updateClientPermissions);
 router.delete("/clients/:id", checkPermission("DELETE_CLIENTS", "MANAGE_CLIENTS"), deleteClient);
 
-router.get("/work-plans/defaults", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS"), getPlanDefaults);
-router.get("/work-plans/employees", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS"), getPlanEmployees);
-router.get("/work-plans/daily", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS"), getDailyPlanBoard);
-router.get("/work-plans/daily/export", checkPermission("VIEW_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS"), exportDailyPlanBoard);
-router.get("/work-plans/client/:clientId", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS", "VIEW_CLIENTS", "MANAGE_CLIENTS"), listClientPlans);
-router.get("/work-plans/project/:projectId", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS"), listProjectPlans);
-router.get("/work-plans/details/:id", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "MANAGE_PROJECTS"), getPlanById);
-router.post("/work-plans/create", checkPermission("CREATE_DAILY_TASKS", "MANAGE_DAILY_TASKS", "CREATE_PROJECTS", "MANAGE_PROJECTS"), createPlan);
-router.patch("/work-plans/update/:id", checkPermission("EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), updatePlan);
-router.patch("/work-plans/:id/progress", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), updateProgress);
-router.patch("/work-plans/:id/slots/:slotId", checkPermission("EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), updateSlot);
-router.delete("/work-plans/:id", checkPermission("DELETE_DAILY_TASKS", "MANAGE_DAILY_TASKS", "DELETE_PROJECTS", "MANAGE_PROJECTS"), deletePlan);
-
 router.post("/leads/create", checkPermission("CREATE_LEADS", "MANAGE_LEADS"), createLead);
 router.get("/leads/sample", checkPermission("CREATE_LEADS", "MANAGE_LEADS"), downloadLeadSample);
 router.get("/leads/export", checkPermission("VIEW_LEADS", "MANAGE_LEADS"), exportLeads);
@@ -354,17 +315,19 @@ router.patch("/urgent-works/:id/status", checkPermission("EDIT_URGENT_WORK", "MA
 router.delete("/urgent-works/:id", checkPermission("DELETE_URGENT_WORK", "MANAGE_URGENT_WORK"), deleteUrgentWork);
 
 router.post("/daily-tasks/create", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "MANAGE_DAILY_TASKS"), createDailyTask);
-router.post("/daily-tasks/push-evening-report", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS", "VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), pushEveningReportFromTodos);
 router.get("/daily-tasks/list", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "DELETE_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyTasks);
 router.get("/daily-tasks/options", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyTaskOptions);
-router.get("/daily-tasks/alerts", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyPlanAlerts);
+router.get("/daily-tasks/alerts", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyTaskAlerts);
 router.get("/notifications", getNotificationFeed);
 router.patch("/notifications/read-all", markAllNotificationsRead);
 router.patch("/notifications/:id/read", markNotificationRead);
+router.get("/daily-tasks/progress", checkPermission("MANAGE_DAILY_TASKS"), getDailyTaskProgress);
+router.get("/daily-tasks/day-summary", checkPermission("MANAGE_DAILY_TASKS"), getDailyTaskDaySummary);
 router.get("/daily-tasks/export", checkPermission("VIEW_DAILY_TASKS", "MANAGE_DAILY_TASKS"), exportDailyTasks);
 router.get("/daily-tasks/details/:id", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "DELETE_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyTaskById);
 router.patch("/daily-tasks/update/:id", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), updateDailyTask);
 router.patch("/daily-tasks/:id/status", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), updateDailyTaskStatus);
+router.post("/daily-tasks/submit-day", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), submitDailyTasksDay);
 router.delete("/daily-tasks/:id", checkPermission("VIEW_DAILY_TASKS", "DELETE_DAILY_TASKS", "MANAGE_DAILY_TASKS"), deleteDailyTask);
 
 router.post("/tickets/create", checkPermission("CREATE_TICKETS", "MANAGE_TICKETS"), receiveTicketFile, createTicket);
@@ -374,65 +337,13 @@ router.post("/tickets/:id/replies", checkPermission("EDIT_TICKETS", "CREATE_TICK
 router.patch("/tickets/:id/status", checkPermission("EDIT_TICKETS", "MANAGE_TICKETS"), updateTicketStatus);
 router.delete("/tickets/:id", checkPermission("DELETE_TICKETS", "MANAGE_TICKETS"), deleteTicket);
 
-const {
-    getDeliveryProject,
-    syncDeliveryFromProjectBody,
-    createService: createProjectDeliveryService,
-    updateService: updateProjectDeliveryService,
-    createTask: createProjectDeliveryTask,
-    updateTask: updateProjectDeliveryTask,
-    getTask: getProjectDeliveryTask,
-    addTaskComment,
-    submitDailyReport,
-    listReports,
-    reviewReport,
-    updateOwnDailyReport,
-    deleteOwnDailyReport,
-    getMyWork,
-    getProjectActivity,
-    monthlyDeliveryReport,
-    eveningCombinedFromDelivery,
-} = require("../controllers/projectDelivery.controller");
-
 router.post("/projects/create", checkPermission("CREATE_PROJECTS", "MANAGE_PROJECTS"), createProject);
 router.get("/projects/list", checkPermission("VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "DELETE_PROJECTS", "MANAGE_PROJECTS"), getProjects);
 router.get("/projects/employees", checkPermission("VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), getProjectEmployees);
 router.get("/projects/clients", checkPermission("VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS", "VIEW_CLIENTS", "MANAGE_CLIENTS"), getProjectClients);
+router.get("/projects/my-work-items", checkPermission("VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS", "VIEW_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getMyWorkItems);
 router.get("/projects/details/:id", checkPermission("VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "DELETE_PROJECTS", "MANAGE_PROJECTS"), getProjectById);
-
-const projectPerms = ["VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "DELETE_PROJECTS", "MANAGE_PROJECTS"];
-router.get("/project-delivery/my-work", checkPermission(...projectPerms), getMyWork);
-router.get("/project-delivery/reports", checkPermission(...projectPerms), listReports);
-router.patch("/project-delivery/reports/:reportId", checkPermission(...projectPerms), updateOwnDailyReport);
-router.delete("/project-delivery/reports/:reportId", checkPermission(...projectPerms), deleteOwnDailyReport);
-router.post("/project-delivery/reports/:reportId/review", checkPermission("EDIT_PROJECTS", "MANAGE_PROJECTS", "VIEW_PROJECTS"), reviewReport);
-router.get("/project-delivery/monthly", checkPermission(...projectPerms), monthlyDeliveryReport);
-router.get("/project-delivery/evening-combined", checkPermission(...projectPerms), eveningCombinedFromDelivery);
-router.get("/project-delivery/projects/:id", checkPermission(...projectPerms), getDeliveryProject);
-router.get("/project-delivery/projects/:id/activity", checkPermission(...projectPerms), getProjectActivity);
-router.post("/project-delivery/projects/:id/sync-services", checkPermission("EDIT_PROJECTS", "CREATE_PROJECTS", "MANAGE_PROJECTS"), syncDeliveryFromProjectBody);
-router.post("/project-delivery/projects/:id/services", checkPermission("EDIT_PROJECTS", "CREATE_PROJECTS", "MANAGE_PROJECTS"), createProjectDeliveryService);
-router.patch("/project-delivery/services/:serviceId", checkPermission("EDIT_PROJECTS", "MANAGE_PROJECTS"), updateProjectDeliveryService);
-router.post("/project-delivery/services/:serviceId/tasks", checkPermission(...projectPerms), createProjectDeliveryTask);
-router.get("/project-delivery/tasks/:taskId", checkPermission(...projectPerms), getProjectDeliveryTask);
-router.patch("/project-delivery/tasks/:taskId", checkPermission(...projectPerms), updateProjectDeliveryTask);
-router.post("/project-delivery/tasks/:taskId/comments", checkPermission(...projectPerms), addTaskComment);
-router.post("/project-delivery/tasks/:taskId/reports", checkPermission(...projectPerms), submitDailyReport);
-// VIEW_PROJECTS is enough for assigned employees (list/create/save/lock own reporting).
-// Approve/unlock stay gated in the controller to RM/Admin.
-router.get("/evening-reports", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), listEveningReports);
-router.get("/evening-reports/today", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), listTodayApproved);
-router.get("/evening-reports/meta/clients", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), listReportClients);
-router.post("/evening-reports/generate", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), generateNow);
-router.post("/evening-reports", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), createEveningReport);
-router.get("/evening-reports/:id", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), getEveningReport);
-router.patch("/evening-reports/:id", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), updateEveningReport);
-router.delete("/evening-reports/:id", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), deleteEveningReport);
-router.post("/evening-reports/:id/lock", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), lockEveningReport);
-router.post("/evening-reports/:id/approve", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), approveEveningReport);
-router.post("/evening-reports/:id/reject", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), rejectEveningReport);
-router.post("/evening-reports/:id/unlock", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), unlockEveningReport);
-router.post("/evening-reports/:id/feedback", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS"), addEveningFeedback);
+router.patch("/projects/:id/work-items", checkPermission("VIEW_PROJECTS", "EDIT_PROJECTS", "MANAGE_PROJECTS", "VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), updateWorkItemStatus);
 
 router.get("/meetings", checkPermission("VIEW_CLIENTS", "CREATE_CLIENTS", "EDIT_CLIENTS", "MANAGE_CLIENTS"), listStaffMeetings);
 router.post("/meetings", checkPermission("CREATE_CLIENTS", "EDIT_CLIENTS", "MANAGE_CLIENTS"), createStaffMeeting);

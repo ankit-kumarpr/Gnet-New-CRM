@@ -27,14 +27,15 @@ const Reports = lazy(() => import("../pages/management/Reports").then((m) => ({ 
 const UrgentWorks = lazy(() => import("../pages/management/UrgentWorks").then((m) => ({ default: m.UrgentWorks })));
 const UrgentWorkView = lazy(() => import("../pages/management/UrgentWorkView").then((m) => ({ default: m.UrgentWorkView })));
 const DailyTasks = lazy(() => import("../pages/management/DailyTasks").then((m) => ({ default: m.DailyTasks })));
-const MyAssignedWork = lazy(() => import("../pages/management/MyAssignedWork").then((m) => ({ default: m.MyAssignedWork })));
-const MonthlyDeliveryReports = lazy(() => import("../pages/management/MonthlyDeliveryReports").then((m) => ({ default: m.MonthlyDeliveryReports })));
-const DeliveryEveningCombined = lazy(() => import("../pages/management/DeliveryEveningCombined").then((m) => ({ default: m.DeliveryEveningCombined })));
+const DailyTodoListReport = lazy(() => import("../pages/management/DailyTodoListReport").then((m) => ({ default: m.DailyTodoListReport })));
+const TodoProgressByProjectReport = lazy(() => import("../pages/management/TodoProgressByProjectReport").then((m) => ({ default: m.TodoProgressByProjectReport })));
+const TodoProgressByEmployeeReport = lazy(() => import("../pages/management/TodoProgressByEmployeeReport").then((m) => ({ default: m.TodoProgressByEmployeeReport })));
+const TodoProgressByDepartmentReport = lazy(() => import("../pages/management/TodoProgressByDepartmentReport").then((m) => ({ default: m.TodoProgressByDepartmentReport })));
+const TodoEveningSummaryReport = lazy(() => import("../pages/management/TodoEveningSummaryReport").then((m) => ({ default: m.TodoEveningSummaryReport })));
 const Tickets = lazy(() => import("../pages/management/Tickets").then((m) => ({ default: m.Tickets })));
 const TicketView = lazy(() => import("../pages/management/TicketView").then((m) => ({ default: m.TicketView })));
 const Projects = lazy(() => import("../pages/management/Projects").then((m) => ({ default: m.Projects })));
 const ProjectView = lazy(() => import("../pages/management/ProjectView").then((m) => ({ default: m.ProjectView })));
-const EveningReports = lazy(() => import("../pages/management/EveningReports").then((m) => ({ default: m.EveningReports })));
 const Meetings = lazy(() => import("../pages/management/Meetings").then((m) => ({ default: m.Meetings })));
 const Interviews = lazy(() => import("../pages/management/Interviews").then((m) => ({ default: m.Interviews })));
 const InterviewView = lazy(() => import("../pages/management/InterviewView").then((m) => ({ default: m.InterviewView })));
@@ -49,7 +50,6 @@ const ClientEmails = lazy(() => import("../pages/management/ClientEmails").then(
 const Attendance = lazy(() => import("../pages/management/Attendance").then((m) => ({ default: m.Attendance })));
 const AttendanceReport = lazy(() => import("../pages/management/AttendanceReport").then((m) => ({ default: m.AttendanceReport })));
 const Chat = lazy(() => import("../pages/management/Chat").then((m) => ({ default: m.Chat })));
-const ClientReports = lazy(() => import("../pages/ClientReports").then((m) => ({ default: m.ClientReports })));
 const ClientMeetings = lazy(() => import("../pages/ClientMeetings").then((m) => ({ default: m.ClientMeetings })));
 
 const PageFallback = () => (
@@ -139,8 +139,6 @@ export const AppRoutes = () => {
       <Route path="/dashboard" element={<PrivateRoute><DashboardLayout /></PrivateRoute>}>
         <Route index element={<LazyPage><Dashboard /></LazyPage>} />
         <Route path="profile" element={<LazyPage><ProfileRoute /></LazyPage>} />
-        <Route path="my-reports/:id" element={<LazyPage><RoleRoute allowedRoles={["CLIENT"]}><ClientReports /></RoleRoute></LazyPage>} />
-        <Route path="my-reports" element={<LazyPage><RoleRoute allowedRoles={["CLIENT"]}><ClientReports /></RoleRoute></LazyPage>} />
         <Route path="my-meetings" element={<LazyPage><RoleRoute allowedRoles={["CLIENT"]}><ClientMeetings /></RoleRoute></LazyPage>} />
         <Route path="chat" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.chat}><Chat /></RoleRoute></LazyPage>} />
 
@@ -164,14 +162,14 @@ export const AppRoutes = () => {
         <Route path="urgent-work" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.urgent}><UrgentWorks /></RoleRoute></LazyPage>} />
         <Route path="urgent-work/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.urgent}><UrgentWorkView /></RoleRoute></LazyPage>} />
         <Route path="daily-tasks" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.dailyTasks}><DailyTasks /></RoleRoute></LazyPage>} />
-        <Route path="my-work" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><MyAssignedWork /></RoleRoute></LazyPage>} />
-        <Route path="project-monthly-reports" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><MonthlyDeliveryReports /></RoleRoute></LazyPage>} />
-        <Route path="delivery-evening" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><DeliveryEveningCombined /></RoleRoute></LazyPage>} />
+        <Route path="todo-list-report" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><DailyTodoListReport /></RoleRoute></LazyPage>} />
+        <Route path="todo-evening-summary" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoEveningSummaryReport /></RoleRoute></LazyPage>} />
+        <Route path="todo-progress-project" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoProgressByProjectReport /></RoleRoute></LazyPage>} />
+        <Route path="todo-progress-employee" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoProgressByEmployeeReport /></RoleRoute></LazyPage>} />
+        <Route path="todo-progress-department" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoProgressByDepartmentReport /></RoleRoute></LazyPage>} />
+        <Route path="daily-todo-report" element={<Navigate to="/dashboard/todo-list-report" replace />} />
         <Route path="help" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.tickets}><Tickets /></RoleRoute></LazyPage>} />
         <Route path="help/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.tickets}><TicketView /></RoleRoute></LazyPage>} />
-        <Route path="evening-reports/today" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><EveningReports todayMode /></RoleRoute></LazyPage>} />
-        <Route path="evening-reports/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><EveningReports /></RoleRoute></LazyPage>} />
-        <Route path="evening-reports" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><EveningReports /></RoleRoute></LazyPage>} />
         <Route path="meetings" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.clients}><Meetings /></RoleRoute></LazyPage>} />
         <Route path="projects" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><Projects /></RoleRoute></LazyPage>} />
         <Route path="projects/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.projects}><ProjectView /></RoleRoute></LazyPage>} />

@@ -152,11 +152,11 @@ export function Sidebar({
         }
 
         if (item.children?.length) {
-          const children = item.children.filter(
-            (child) =>
-              !child.permissionsNeeded?.length ||
-              hasPermission(child.permissionsNeeded)
-          );
+          const children = item.children.filter((child) => {
+            if (child.allowedRoles?.length && !hasRole(child.allowedRoles)) return false;
+            if (child.permissionsNeeded?.length && !hasPermission(child.permissionsNeeded)) return false;
+            return true;
+          });
 
           return children.length ? [{ ...item, children }] : [];
         }

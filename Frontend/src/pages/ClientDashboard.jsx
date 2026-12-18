@@ -62,14 +62,13 @@ export function ClientDashboard() {
     const load = async () => {
       try {
         setLoading(true);
-        const [meRes, reportRes, meetRes] = await Promise.all([
+        const [meRes, meetRes] = await Promise.all([
           api.get("/auth/me"),
-          api.get("/auth/evening-reports", { params: { limit: 20 } }).catch(() => ({ data: { data: [] } })),
           api.get("/auth/meetings", { params: { limit: 30 } }).catch(() => ({ data: { data: [] } })),
         ]);
         if (!cancelled) {
           setProfile(meRes.data.data);
-          setReports(reportRes.data.data || []);
+          setReports([]);
           setMeetings(meetRes.data.data || []);
         }
       } catch (error) {
@@ -296,41 +295,6 @@ export function ClientDashboard() {
                     ) : null}
                   </div>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ClipboardList className="h-4 w-4 text-[#3569A8]" />
-            <h2 className="text-sm font-semibold text-slate-900">Approved daily reports</h2>
-          </div>
-          <Link to="/dashboard/my-reports" className="text-xs font-medium text-[#3569A8] hover:underline">
-            View all
-          </Link>
-        </div>
-        <p className="mt-1 text-xs text-slate-500">
-          Reports appear after your manager/admin approves. Sidebar → My reports for the full list.
-        </p>
-        {reports.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No approved reports yet.</p>
-        ) : (
-          <ul className="mt-4 space-y-2">
-            {reports.slice(0, 5).map((row) => (
-              <li key={row._id}>
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-left text-sm hover:border-[#3569A8]/30 hover:bg-[#EAF1FA]/50"
-                  onClick={() => navigate(`/dashboard/my-reports/${row._id}`)}
-                >
-                  <span className="font-medium text-slate-900">
-                    {row.date ? new Date(row.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
-                  </span>
-                  <span className="text-xs text-slate-500">{(row.items || []).length} tasks · Open</span>
-                </button>
               </li>
             ))}
           </ul>

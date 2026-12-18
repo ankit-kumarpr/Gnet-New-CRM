@@ -76,7 +76,7 @@ const readPeople = async (value, label, { min, allowed = [] }) => {
     return ids;
 };
 
-const { summarizeWork, suggestModeFromName } = require("../utils/workPlanBuilder");
+const { summarizeWork } = require("../utils/workPlanBuilder");
 
 const readServiceAssignments = async (clientId, assignmentsValue, current = {}) => {
     const id = String(clientId || "").trim();
@@ -98,6 +98,8 @@ const readServiceAssignments = async (clientId, assignmentsValue, current = {}) 
         const service = String(row?.service || "").trim();
         const employee = String(row?.employee || "").trim();
         let work = readText(row?.work, 2000, "Service work");
+        // Old UI sometimes saved plan mode name as work text — clear it.
+        if (/^(QUANTITY|PERCENT|SIMPLE)$/i.test(String(work || "").trim())) work = "";
         const workPlan = row?.workPlan && typeof row.workPlan === "object" ? row.workPlan : null;
         if (!service || !mongoose.Types.ObjectId.isValid(service)) fail("Select a valid service");
         if (!allowedServices.has(service)) fail("Select services that belong to this client");
@@ -105,19 +107,93 @@ const readServiceAssignments = async (clientId, assignmentsValue, current = {}) 
         seenServices.add(service);
         if (!employee || !mongoose.Types.ObjectId.isValid(employee)) fail("Select an employee for each service");
 
-        if (workPlan) {
-            const mode = String(workPlan.mode || suggestModeFromName(serviceById.get(service)?.name || "")).toUpperCase();
-            const summary = summarizeWork(mode, workPlan.deliverables || [], workPlan.phases || []);
-            if (!summary) fail("Set deliverables or phase % for each service work plan");
-            work = summary.slice(0, 2000);
+        // Prefer explicit work text; otherwise build from optional % lines / legacy plan.
+        if (!work && workPlan) {
+            const lines = Array.isArray(workPlan.lines)
+                ? workPlan.lines
+                    .map((item) => ({
+                        label: String(item?.label || "").trim(),
+                        percent: Math.max(0, Math.min(100, Math.round(Number(item?.percent) || 0))),
+                    }))
+                    .filter((item) => item.label)
+                : [];
+            if (lines.length) {
+                work = lines
+                    .map((item) => (item.percent > 0 ? `${item.label} ${item.percent}%` : item.label))
+                    .join(" · ")
+                    .slice(0, 2000);
+            } else {
+                const mode = String(workPlan.mode || "").toUpperCase();
+                if (mode === "QUANTITY" || mode === "PERCENT") {
+                    const summary = summarizeWork(mode, workPlan.deliverables || [], workPlan.phases || []);
+                    if (summary) work = summary.slice(0, 2000);
+                }
+            }
         }
-        if (!work) fail("Enter what needs to be done for each service");
+        // Work lines are optional — empty work is allowed.
 
-        const serviceName = serviceById.get(service)?.name || "service";
+        // Per-service EOD removed from UI — always inherit project EOD later.
         const eodRaw = String(row?.eod || "").trim();
-        const serviceEod = eodRaw ? readDay(eodRaw, `${serviceName} EOD`) : null;
+        const serviceEod = eodRaw ? readDay(eodRaw, "EOD") : null;
 
-        assignments.push({ service, employee, work, workPlan, eod: serviceEod });
+        // Normalize optional lines into work checklist items (employee can mark done later).
+        let phases = [];
+        if (workPlan && (workPlan.mode === "SIMPLE" || Array.isArray(workPlan.lines))) {
+            phases = (workPlan.lines || [])
+                .map((item, index) => ({
+                    key: `LINE_${index + 1}`,
+                    label: String(item?.label || "").trim(),
+                    percent: Math.max(0, Math.min(100, Math.round(Number(item?.percent) || 0))),
+                }))
+                .filter((item) => item.label);
+        } else if (workPlan && Array.isArray(workPlan.phases) && workPlan.phases.length) {
+            phases = workPlan.phases.map((item, index) => ({
+                key: String(item?.key || `LINE_${index + 1}`).slice(0, 40),
+                label: String(item?.label || "").trim(),
+                percent: Math.max(0, Math.min(100, Math.round(Number(item?.percent) || 0))),
+            })).filter((item) => item.label);
+        } else if (work) {
+            phases = work.split(/\s*·\s*|\n/).map((part) => part.trim()).filter(Boolean).map((label, index) => {
+                const match = label.match(/^(.*?)(?:\s+(\d+)\s*%?)?$/);
+                return {
+                    key: `LINE_${index + 1}`,
+                    label: String(match?.[1] || label).trim(),
+                    percent: Math.max(0, Math.min(100, Math.round(Number(match?.[2]) || 0))),
+                };
+            }).filter((item) => item.label);
+        }
+
+        const previous = (current.serviceAssignments || []).find(
+            (item) => String(item.service?._id || item.service) === service
+        );
+        const prevByKey = new Map((previous?.workItems || []).map((item) => [String(item.key), item]));
+        const prevByLabel = new Map(
+            (previous?.workItems || []).map((item) => [String(item.label || "").toLowerCase(), item])
+        );
+        const workItems = phases.map((phase, index) => {
+            const key = String(phase.key || `LINE_${index + 1}`).slice(0, 40);
+            const label = String(phase.label || "").trim().slice(0, 120);
+            const weight = Math.max(0, Math.min(100, Math.round(Number(phase.percent) || 0)));
+            const old = prevByKey.get(key) || prevByLabel.get(label.toLowerCase());
+            const done = old?.status === "DONE";
+            return {
+                key,
+                label,
+                weight,
+                status: done ? "DONE" : "PENDING",
+                doneAt: done ? (old.doneAt || null) : null,
+                doneBy: done ? (old.doneBy || null) : null,
+            };
+        });
+
+        if (!work && workItems.length) {
+            work = workItems
+                .map((item) => (item.weight > 0 ? `${item.label} ${item.weight}%` : item.label))
+                .join(" · ")
+                .slice(0, 2000);
+        }
+
+        assignments.push({ service, employee, work: work || "", workItems, eod: serviceEod });
     }
 
     if ([...allowedServices].some((service) => !seenServices.has(service))) {
@@ -136,8 +212,13 @@ const readServiceAssignments = async (clientId, assignmentsValue, current = {}) 
     return {
         client: id,
         services: assignments.map((item) => item.service),
-        serviceAssignments: assignments.map(({ service, employee, work, eod }) => ({ service, employee, work, eod })),
-        workPlans: assignments.map(({ service, employee, workPlan, eod }) => ({ service, employee, workPlan, eod })),
+        serviceAssignments: assignments.map(({ service, employee, work, workItems, eod }) => ({
+            service,
+            employee,
+            work,
+            workItems,
+            eod,
+        })),
         workingEmployees,
         serviceNames: Object.fromEntries([...serviceById.entries()].map(([key, value]) => [key, value?.name || ""])),
     };
@@ -153,7 +234,6 @@ const readProject = async (body, current = {}) => {
         client,
         services,
         serviceAssignments,
-        workPlans,
         workingEmployees,
         serviceNames,
     } = await readServiceAssignments(
@@ -167,10 +247,11 @@ const readProject = async (body, current = {}) => {
         allowed: current.reportingManager ? [current.reportingManager] : [],
     }))[0];
 
-    const projectEod = readDay(body.eod, "EOD");
+    const eodRaw = String(body.eod || "").trim();
+    const projectEod = eodRaw ? readDay(body.eod, "EOD") : null;
     const withEod = serviceAssignments.map((row) => ({
         ...row,
-        eod: row.eod || projectEod,
+        eod: row.eod || projectEod || null,
     }));
 
     return {
@@ -178,10 +259,12 @@ const readProject = async (body, current = {}) => {
         description: cleanHtml(body.description),
         client,
         services,
-        serviceAssignments: withEod.map(({ service, employee, work, eod }) => ({ service, employee, work, eod })),
-        workPlans: (workPlans || []).map((row, index) => ({
-            ...row,
-            eod: row.eod || withEod[index]?.eod || projectEod,
+        serviceAssignments: withEod.map(({ service, employee, work, workItems, eod }) => ({
+            service,
+            employee,
+            work,
+            workItems: workItems || [],
+            eod,
         })),
         serviceNames,
         reportingManager,
@@ -190,28 +273,6 @@ const readProject = async (body, current = {}) => {
         eod: projectEod,
         remark: readText(body.remark, 2000, "Remark"),
     };
-};
-
-const syncProjectWorkPlans = async ({ project, fields, userId, startDate }) => {
-    const { upsertWorkPlan } = require("../utils/workPlanBuilder");
-    const plans = fields.workPlans || [];
-    for (const row of plans) {
-        if (!row.workPlan) continue;
-        await upsertWorkPlan({
-            clientId: fields.client,
-            projectId: project._id,
-            serviceId: row.service,
-            serviceName: fields.serviceNames?.[String(row.service)] || "",
-            mode: row.workPlan.mode,
-            startDate: startDate || new Date(),
-            endDate: row.eod || fields.eod,
-            reportingManager: fields.reportingManager,
-            assignees: [row.employee].filter(Boolean),
-            deliverables: row.workPlan.deliverables,
-            phases: row.workPlan.phases,
-            createdBy: userId,
-        });
-    }
 };
 
 const { permissionGranted } = require("../utils/permissions");
@@ -309,7 +370,6 @@ const createProject = async (req, res, next) => {
     try {
         const fields = await readProject(req.body);
         const {
-            workPlans,
             serviceNames,
             ...projectFields
         } = fields;
@@ -321,46 +381,7 @@ const createProject = async (req, res, next) => {
             createdBy: req.user._id,
             startDate,
             deadline: deadline || fields.eod,
-            deliveryEnabled: true,
         });
-        await syncProjectWorkPlans({
-            project,
-            fields: { ...fields, workPlans, serviceNames },
-            userId: req.user._id,
-            startDate: new Date(),
-        });
-        try {
-            const { upsertDeliveryServices } = require("./projectDelivery.controller");
-            const deliveryRows = (fields.serviceAssignments || []).map((row) => ({
-                service: row.service,
-                employee: row.employee,
-                work: row.work,
-                eod: row.eod,
-                deadline: row.eod,
-                workType: row.workPlan?.mode === "PERCENT" ? "PERCENTAGE" : "QUANTITY",
-                target: row.workPlan?.mode === "PERCENT"
-                    ? 100
-                    : (row.workPlan?.deliverables || []).reduce((sum, d) => sum + Number(d.quantity || 0), 0),
-                tasks: row.workPlan?.mode === "PERCENT"
-                    ? (row.workPlan?.phases || []).map((phase) => ({
-                        title: phase.label || phase.key || "Phase",
-                        workType: "PERCENTAGE",
-                        target: Number(phase.percent || 0),
-                        assignee: row.employee,
-                        deadline: row.eod,
-                    }))
-                    : (row.workPlan?.deliverables || []).map((item) => ({
-                        title: item.label || item.key || "Deliverable",
-                        workType: "QUANTITY",
-                        target: Number(item.quantity || 0),
-                        assignee: row.employee,
-                        deadline: row.eod,
-                    })),
-            }));
-            if (deliveryRows.length) await upsertDeliveryServices(project, deliveryRows, req.user._id);
-        } catch (syncError) {
-            console.error("Delivery sync on create failed:", syncError.message);
-        }
         const { notify } = require("../utils/notify");
         const assigneeIds = [
             fields.reportingManager,
@@ -528,15 +549,9 @@ const updateProject = async (req, res, next) => {
             workingEmployees: project.workingEmployees,
             serviceAssignments: project.serviceAssignments,
         });
-        const { workPlans, serviceNames, ...projectFields } = fields;
+        const { serviceNames, ...projectFields } = fields;
         Object.assign(project, projectFields);
         await project.save();
-        await syncProjectWorkPlans({
-            project,
-            fields: { ...fields, workPlans, serviceNames },
-            userId: req.user._id,
-            startDate: project.createdAt || new Date(),
-        });
 
         const data = await withPeople(Project.findById(project._id), req.user).lean();
         const downline = req.user.userType === "ADMIN"
@@ -628,6 +643,124 @@ const deleteProject = async (req, res, next) => {
     }
 };
 
+const workItemProgress = (items = []) => {
+    const rows = items || [];
+    if (!rows.length) return { total: 0, done: 0, percent: 0 };
+    const weighted = rows.some((item) => Number(item.weight) > 0);
+    if (weighted) {
+        const totalWeight = rows.reduce((sum, item) => sum + (Number(item.weight) || 0), 0) || rows.length;
+        const doneWeight = rows
+            .filter((item) => item.status === "DONE")
+            .reduce((sum, item) => sum + (Number(item.weight) || 0), 0);
+        return {
+            total: rows.length,
+            done: rows.filter((item) => item.status === "DONE").length,
+            percent: Math.round((doneWeight / totalWeight) * 100),
+        };
+    }
+    const done = rows.filter((item) => item.status === "DONE").length;
+    return { total: rows.length, done, percent: Math.round((done / rows.length) * 100) };
+};
+
+/** Employee checklist: project work lines assigned to them. */
+const getMyWorkItems = async (req, res, next) => {
+    try {
+        const uid = req.user._id;
+        const projects = await Project.find({ "serviceAssignments.employee": uid })
+            .select("name client serviceAssignments status eod")
+            .populate("client", "name")
+            .populate("serviceAssignments.service", "name")
+            .sort({ updatedAt: -1 })
+            .limit(200)
+            .lean();
+
+        const data = [];
+        for (const project of projects || []) {
+            for (const row of project.serviceAssignments || []) {
+                if (String(row.employee?._id || row.employee) !== String(uid)) continue;
+                const items = row.workItems || [];
+                if (!items.length) continue;
+                data.push({
+                    projectId: project._id,
+                    projectName: project.name || "",
+                    clientName: project.client?.name || "",
+                    serviceId: row.service?._id || row.service,
+                    serviceName: row.service?.name || "",
+                    progress: workItemProgress(items),
+                    items: items.map((item) => ({
+                        key: item.key,
+                        label: item.label,
+                        weight: item.weight || 0,
+                        status: item.status || "PENDING",
+                        doneAt: item.doneAt || null,
+                    })),
+                });
+            }
+        }
+
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const updateWorkItemStatus = async (req, res, next) => {
+    try {
+        const projectId = req.params.id;
+        const serviceId = String(req.body.service || "").trim();
+        const key = String(req.body.key || "").trim();
+        const status = String(req.body.status || "").trim().toUpperCase();
+        if (!mongoose.Types.ObjectId.isValid(projectId)) {
+            return res.status(400).json({ success: false, message: "Invalid project ID format" });
+        }
+        if (!serviceId || !mongoose.Types.ObjectId.isValid(serviceId)) {
+            return res.status(400).json({ success: false, message: "Select a service" });
+        }
+        if (!key) return res.status(400).json({ success: false, message: "Work item key is required" });
+        if (!["PENDING", "DONE"].includes(status)) {
+            return res.status(400).json({ success: false, message: "Select a valid status" });
+        }
+
+        const project = await Project.findById(projectId);
+        if (!project) return res.status(404).json({ success: false, message: "Project not found" });
+
+        const assignment = (project.serviceAssignments || []).find(
+            (row) => String(row.service) === serviceId
+        );
+        if (!assignment) return res.status(404).json({ success: false, message: "Service assignment not found" });
+
+        const isOwner = String(assignment.employee) === String(req.user._id);
+        const canManage = seesEveryProject(req.user);
+        if (!isOwner && !canManage) {
+            return res.status(403).json({ success: false, message: "You can only update your assigned work" });
+        }
+
+        const item = (assignment.workItems || []).find((row) => String(row.key) === key);
+        if (!item) return res.status(404).json({ success: false, message: "Work item not found" });
+
+        item.status = status;
+        item.doneAt = status === "DONE" ? new Date() : null;
+        item.doneBy = status === "DONE" ? req.user._id : null;
+        project.markModified("serviceAssignments");
+        await project.save();
+
+        res.status(200).json({
+            success: true,
+            data: {
+                projectId: project._id,
+                serviceId,
+                key: item.key,
+                label: item.label,
+                status: item.status,
+                doneAt: item.doneAt,
+                progress: workItemProgress(assignment.workItems),
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     createProject,
     getProjects,
@@ -637,4 +770,6 @@ module.exports = {
     updateProject,
     updateProjectStatus,
     deleteProject,
+    getMyWorkItems,
+    updateWorkItemStatus,
 };

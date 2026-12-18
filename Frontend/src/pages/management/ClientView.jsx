@@ -7,9 +7,6 @@ import { richHtmlClass } from "../../components/ui/RichText";
 import { cn } from "../../utils/cn";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { ClientWorkPlans } from "./ClientWorkPlans";
-import { SHOW_LEGACY_WORK_PLANS } from "../../constants/projectDelivery";
-
 const when = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 const show = (value) => (value ? value : "—");
 
@@ -220,7 +217,6 @@ export function ClientView() {
         )}
       </section>
 
-      {SHOW_LEGACY_WORK_PLANS ? <ClientWorkPlans client={client} /> : null}
     </div>
   );
 }
