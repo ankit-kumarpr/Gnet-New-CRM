@@ -96,7 +96,7 @@ export const navigationData = [
         children: [
           { name: "All projects", href: "/dashboard/projects", permissionsNeeded: ["VIEW_PROJECTS", "CREATE_PROJECTS", "EDIT_PROJECTS", "DELETE_PROJECTS", "MANAGE_PROJECTS"] },
           { name: "Todo list report", href: "/dashboard/todo-list-report", permissionsNeeded: ["MANAGE_DAILY_TASKS"] },
-          { name: "Evening todo summary", href: "/dashboard/todo-evening-summary", permissionsNeeded: ["MANAGE_DAILY_TASKS"] },
+          { name: "Evening todo summary", href: "/dashboard/todo-evening-summary", permissionsNeeded: ["VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"] },
           { name: "Employee × project %", href: "/dashboard/todo-progress-project", permissionsNeeded: ["MANAGE_DAILY_TASKS"] },
           { name: "Employee progress %", href: "/dashboard/todo-progress-employee", permissionsNeeded: ["MANAGE_DAILY_TASKS"] },
           { name: "Department progress %", href: "/dashboard/todo-progress-department", permissionsNeeded: ["MANAGE_DAILY_TASKS"] },

@@ -17,13 +17,29 @@ const parsePagination = (page, limit) => {
     return { pageNum, limitNum, skip: (pageNum - 1) * limitNum };
 };
 
+const IST = "Asia/Kolkata";
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const istYmd = (value = new Date()) => new Intl.DateTimeFormat("en-CA", {
+    timeZone: IST,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+}).format(value);
+
 const readDay = (value, label) => {
     const text = String(value || "").trim();
     if (!text) return null;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) fail(`${label} must be a valid date`);
-    const date = new Date(`${text}T00:00:00`);
+    const date = new Date(`${text}T00:00:00+05:30`);
     if (Number.isNaN(date.getTime())) fail(`${label} must be a valid date`);
     return date;
+};
+
+const dayBounds = (value, label = "Date") => {
+    const start = readDay(value, label);
+    if (!start) return null;
+    return { start, end: new Date(start.getTime() + DAY_MS) };
 };
 
 const dayQuery = (from, to) => {
@@ -33,17 +49,18 @@ const dayQuery = (from, to) => {
     if (!start && !end) return null;
     const query = {};
     if (start) query.$gte = start;
-    if (end) {
-        const next = new Date(end);
-        next.setDate(next.getDate() + 1);
-        query.$lt = next;
-    }
+    if (end) query.$lt = new Date(end.getTime() + DAY_MS);
     return query;
 };
 
-const todayKey = () => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const todayKey = () => readDay(istYmd(), "Date");
+
+const findAttendanceDay = (userId, ymd) => {
+    const bounds = dayBounds(ymd);
+    return Attendance.findOne({
+        user: userId,
+        date: { $gte: bounds.start, $lt: bounds.end },
+    });
 };
 
 const distanceMeters = (lat1, lon1, lat2, lon2) => {
@@ -85,9 +102,61 @@ const presentShot = (shot) => {
     return {
         at: shot.at,
         accuracy: Number.isFinite(shot.accuracy) ? Math.round(shot.accuracy) : null,
-        distanceMeters: Math.round(shot.distanceMeters),
+        distanceMeters: Number.isFinite(shot.distanceMeters) ? Math.round(shot.distanceMeters) : null,
         photoUrl: shot.photoUrl || "",
+        manual: Boolean(shot.manual),
     };
+};
+
+const readTimeOnDay = (dateValue, timeValue, label) => {
+    const day = readDay(dateValue, "Date");
+    if (!day) fail("Date is required");
+    const time = String(timeValue || "").trim();
+    if (!/^\d{2}:\d{2}$/.test(time)) fail(`${label} must be a valid time`);
+    const [hh, mm] = time.split(":").map((part) => Number(part));
+    if (hh > 23 || mm > 59) fail(`${label} must be a valid time`);
+    const at = new Date(`${String(dateValue).trim()}T${time}:00+05:30`);
+    if (Number.isNaN(at.getTime())) fail(`${label} must be a valid time`);
+    return at;
+};
+
+const canManageAttendance = (user) =>
+    String(user?.userType || "").toUpperCase() === "ADMIN" || permissionGranted(user, ["MANAGE_ATTENDANCE"]);
+
+const manualShot = (at) => ({
+    at,
+    latitude: null,
+    longitude: null,
+    accuracy: null,
+    distanceMeters: 0,
+    photoUrl: "",
+    photoPublicId: "",
+    manual: true,
+});
+
+const istMinuteKey = (value) => new Intl.DateTimeFormat("en-GB", {
+    timeZone: IST,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+}).format(new Date(value));
+
+const sameMinute = (left, right) => {
+    if (!left || !right) return false;
+    return istMinuteKey(left) === istMinuteKey(right);
+};
+
+const withEditedTime = (shot, at) => {
+    if (shot?.at) {
+        if (sameMinute(shot.at, at)) return shot;
+        shot.at = at;
+        shot.manual = true;
+        return shot;
+    }
+    return manualShot(at);
 };
 
 const presentRow = (doc) => ({
@@ -185,7 +254,7 @@ const queryAttendance = async (user, query, skip, limitNum) => {
     const [total, rows, grouped] = await Promise.all([
         Attendance.countDocuments(filter),
         Attendance.find(filter)
-            .select("user date punchIn.at punchIn.accuracy punchIn.distanceMeters punchIn.photoUrl punchOut.at punchOut.accuracy punchOut.distanceMeters punchOut.photoUrl")
+            .select("user date punchIn.at punchIn.accuracy punchIn.distanceMeters punchIn.photoUrl punchIn.manual punchOut.at punchOut.accuracy punchOut.distanceMeters punchOut.photoUrl punchOut.manual")
             .populate({ path: "user", select: "name employeeId designation", populate: { path: "designation", select: "name" } })
             .sort({ date: -1, createdAt: -1 })
             .skip(skip)
@@ -222,7 +291,7 @@ const getAttendance = async (req, res, next) => {
         const [office, report, today] = await Promise.all([
             loadOffice(),
             queryAttendance(req.user, req.query, skip, limitNum),
-            Attendance.findOne({ user: req.user._id, date: todayKey() })
+            findAttendanceDay(req.user._id, istYmd())
                 .select("date punchIn.at punchIn.accuracy punchIn.distanceMeters punchIn.photoUrl punchOut.at punchOut.accuracy punchOut.distanceMeters punchOut.photoUrl")
                 .lean(),
         ]);
@@ -315,10 +384,14 @@ const punchAttendance = async (req, res, next) => {
             photoUrl,
             photoPublicId,
         };
+        const ymd = istYmd();
         const date = todayKey();
+        const bounds = dayBounds(ymd);
         let saved = null;
 
         if (action === "in") {
+            const existing = await findAttendanceDay(req.user._id, ymd).select("_id").lean();
+            if (existing) fail("You already punched in today");
             try {
                 saved = await Attendance.create({ user: req.user._id, date, punchIn: shot });
             } catch (error) {
@@ -327,12 +400,17 @@ const punchAttendance = async (req, res, next) => {
             }
         } else {
             saved = await Attendance.findOneAndUpdate(
-                { user: req.user._id, date, "punchIn.at": { $ne: null }, "punchOut.at": null },
+                {
+                    user: req.user._id,
+                    date: { $gte: bounds.start, $lt: bounds.end },
+                    "punchIn.at": { $ne: null },
+                    "punchOut.at": null,
+                },
                 { $set: { punchOut: shot } },
                 { returnDocument: "after" }
             );
             if (!saved) {
-                const existing = await Attendance.findOne({ user: req.user._id, date }).select("punchOut.at").lean();
+                const existing = await findAttendanceDay(req.user._id, ymd).select("punchOut.at").lean();
                 fail(existing?.punchOut?.at ? "You already punched out today" : "Punch in before punch out");
             }
         }
@@ -350,4 +428,82 @@ const punchAttendance = async (req, res, next) => {
     }
 };
 
-module.exports = { getAttendance, punchAttendance, attendanceEmployees, queryAttendance };
+const adminPunchAttendance = async (req, res, next) => {
+    try {
+        if (!canManageAttendance(req.user)) {
+            return res.status(403).json({ success: false, message: "Only admin can set employee punch times" });
+        }
+
+        const employeeId = String(req.body?.employee || "").trim();
+        const dateRaw = String(req.body?.date || "").trim();
+        const punchInTime = String(req.body?.punchInTime || "").trim();
+        const punchOutTime = String(req.body?.punchOutTime || "").trim();
+        const clearPunchOut = Boolean(req.body?.clearPunchOut);
+
+        if (!employeeId || !mongoose.Types.ObjectId.isValid(employeeId)) fail("Select an employee");
+        if (!dateRaw) fail("Select a date");
+        if (!punchInTime && !punchOutTime && !clearPunchOut) fail("Enter punch in time or punch out time");
+        if (clearPunchOut && punchOutTime) fail("Clear punch out or enter a punch out time");
+
+        const day = readDay(dateRaw, "Date");
+        if (dateRaw > istYmd()) fail("Future date is not allowed");
+
+        const person = await User.findOne({
+            _id: employeeId,
+            status: "ACTIVE",
+            userType: { $in: ["ADMIN", "EMPLOYEE"] },
+        }).select("_id name");
+        if (!person) fail("Select an active employee");
+
+        const punchInAt = punchInTime ? readTimeOnDay(dateRaw, punchInTime, "Punch in time") : null;
+        const punchOutAt = punchOutTime ? readTimeOnDay(dateRaw, punchOutTime, "Punch out time") : null;
+        if (punchInAt && punchOutAt && punchOutAt < punchInAt) {
+            fail("Punch out time cannot be before punch in time");
+        }
+
+        let row = await findAttendanceDay(person._id, dateRaw);
+        let removedPunchOutPhoto = "";
+
+        if (!row) {
+            if (clearPunchOut) fail("No attendance found for this employee and date");
+            if (!punchInAt) fail("Punch in first before punch out");
+            row = await Attendance.create({
+                user: person._id,
+                date: day,
+                punchIn: manualShot(punchInAt),
+                punchOut: punchOutAt ? manualShot(punchOutAt) : null,
+            });
+        } else {
+            if (punchInAt) row.punchIn = withEditedTime(row.punchIn, punchInAt);
+            if (clearPunchOut) {
+                if (!row.punchOut?.at) fail("This attendance has no punch out to clear");
+                removedPunchOutPhoto = row.punchOut.photoPublicId || "";
+                row.punchOut = null;
+            } else if (punchOutAt) {
+                if (!row.punchIn?.at) fail("Punch in first before punch out");
+                if (punchOutAt < new Date(row.punchIn.at)) fail("Punch out time cannot be before punch in time");
+                row.punchOut = withEditedTime(row.punchOut, punchOutAt);
+            } else if (punchInAt && row.punchOut?.at && new Date(row.punchOut.at) < punchInAt) {
+                fail("Existing punch out is before this punch in time");
+            }
+            await row.save();
+        }
+
+        if (removedPunchOutPhoto) await destroyCloudinaryFile(removedPunchOutPhoto, "image");
+
+        const saved = await Attendance.findById(row._id)
+            .populate({ path: "user", select: "name employeeId designation", populate: { path: "designation", select: "name" } })
+            .lean();
+
+        res.status(200).json({
+            success: true,
+            message: "Attendance saved",
+            data: presentRow(saved),
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        next(error);
+    }
+};
+
+module.exports = { getAttendance, punchAttendance, attendanceEmployees, queryAttendance, adminPunchAttendance };

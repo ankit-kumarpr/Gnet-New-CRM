@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Undo2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
@@ -8,11 +8,15 @@ import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { cn } from "../../utils/cn";
 import { formatDate } from "./projectOptions";
-import { selectClass, todayInput, useCanSeeTodoReports } from "./todoReportShared";
+import { selectClass, todayInput, useCanSeeEveningSummary } from "./todoReportShared";
 
 export function TodoEveningSummaryReport() {
   const { hasPermission, user } = useAuth();
-  const canSeeAll = useCanSeeTodoReports(user, hasPermission);
+  const canSeeAll = useCanSeeEveningSummary(user, hasPermission);
+  const canReverse =
+    String(user?.userType || "").toUpperCase() === "ADMIN"
+    || hasPermission("MANAGE_DAILY_TASKS")
+    || hasPermission("EDIT_DAILY_TASKS");
   const [params, setParams] = useSearchParams();
 
   const [date, setDate] = useState(params.get("date") || todayInput());
@@ -22,6 +26,7 @@ export function TodoEveningSummaryReport() {
   const [projects, setProjects] = useState([]);
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!canSeeAll) return;
@@ -66,10 +71,25 @@ export function TodoEveningSummaryReport() {
     if (date && assignee) load();
   }, [date, assignee, project, canSeeAll]);
 
+  const reverseSubmit = async () => {
+    if (!date || !assignee) return;
+    if (!window.confirm("Reverse submit? Employee will be able to edit and submit again for this date.")) return;
+    try {
+      setSaving(true);
+      await api.post("/admin/daily-tasks/unsubmit-day", { date, assignee });
+      toast.success("Submit reversed — employee can update again");
+      await load();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not reverse submit");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (!canSeeAll) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-        Only admin can view evening summary.
+        You do not have access to evening summary.
       </div>
     );
   }
@@ -137,16 +157,24 @@ export function TodoEveningSummaryReport() {
                   {payload.employee?.department ? ` · ${payload.employee.department}` : ""}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="rounded-[6px] bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Total {summary?.total || 0}</span>
-                <span className="rounded-[6px] bg-[#16A36A]/12 px-2.5 py-1 font-medium text-[#16A36A]">Done {summary?.done || 0}</span>
-                <span className="rounded-[6px] bg-amber-100 px-2.5 py-1 font-medium text-amber-900">Partial {summary?.partial || 0}</span>
-                <span className="rounded-[6px] bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Pending {summary?.pending || 0}</span>
-                {summary?.submitted ? (
-                  <span className="rounded-[6px] bg-[#3569A8]/12 px-2.5 py-1 font-medium text-[#3569A8]">Submitted</span>
-                ) : (
-                  <span className="rounded-[6px] bg-orange-100 px-2.5 py-1 font-medium text-orange-800">Not submitted</span>
-                )}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-[6px] bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Total {summary?.total || 0}</span>
+                  <span className="rounded-[6px] bg-[#16A36A]/12 px-2.5 py-1 font-medium text-[#16A36A]">Done {summary?.done || 0}</span>
+                  <span className="rounded-[6px] bg-amber-100 px-2.5 py-1 font-medium text-amber-900">Partial {summary?.partial || 0}</span>
+                  <span className="rounded-[6px] bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Pending {summary?.pending || 0}</span>
+                  {summary?.submitted ? (
+                    <span className="rounded-[6px] bg-[#3569A8]/12 px-2.5 py-1 font-medium text-[#3569A8]">Submitted</span>
+                  ) : (
+                    <span className="rounded-[6px] bg-orange-100 px-2.5 py-1 font-medium text-orange-800">Not submitted</span>
+                  )}
+                </div>
+                {canReverse && summary?.submitted ? (
+                  <Button type="button" size="sm" variant="outline" disabled={saving || loading} onClick={reverseSubmit}>
+                    <Undo2 className="mr-1.5 h-3.5 w-3.5" />
+                    Reverse submit
+                  </Button>
+                ) : null}
               </div>
             </div>
           </div>

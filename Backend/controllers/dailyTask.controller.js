@@ -6,6 +6,7 @@ const User = require("../models/User");
 const Client = require("../models/Client");
 const Project = require("../models/Project");
 const SoftwareSetting = require("../models/SoftwareSetting");
+const { downlineIds } = require("../utils/reporting");
 const { notify } = require("../utils/notify");
 
 const STATUS_LABELS = {
@@ -158,8 +159,20 @@ const buildTaskFilter = async (user, query = {}) => {
 
 const visiblePeople = async (user) => {
     if (seesEveryTask(user)) return null;
-    // Employees only see themselves — no downline peeking at others' todos.
+    // Employees only see themselves in todo lists — no teammate peeking.
     return [user._id];
+};
+
+/** Admin/manage, or reporting manager (incl. downline) of this assignee. */
+const canManageAssigneeDay = async (user, assigneeId) => {
+    if (seesEveryTask(user)) return true;
+    if (!assigneeId || !mongoose.Types.ObjectId.isValid(assigneeId)) return false;
+    if (String(assigneeId) === String(user._id)) return false;
+    const person = await User.findById(assigneeId).select("reportingManager").lean();
+    if (!person) return false;
+    if (String(person.reportingManager || "") === String(user._id)) return true;
+    const downline = await downlineIds(user._id);
+    return (downline || []).some((id) => String(id) === String(assigneeId));
 };
 
 const canAssignTo = async (user, assigneeId) => {
@@ -341,8 +354,13 @@ const readFields = async (body, user) => {
 const getDailyTaskOptions = async (req, res, next) => {
     try {
         const peopleFilter = { status: "ACTIVE", userType: { $in: ["ADMIN", "EMPLOYEE"] } };
-        const visible = await visiblePeople(req.user);
-        if (visible) peopleFilter._id = { $in: visible };
+        if (seesEveryTask(req.user)) {
+            // all active staff
+        } else {
+            // Self + downline (for RM evening summary / reverse), not for list peeking.
+            const downline = await downlineIds(req.user._id);
+            peopleFilter._id = { $in: [req.user._id, ...(downline || [])] };
+        }
 
         const [employees, projectOptions] = await Promise.all([
             User.find(peopleFilter).select("name").sort({ name: 1 }).limit(500).lean(),
@@ -648,18 +666,74 @@ const submitDailyTasksDay = async (req, res, next) => {
     }
 };
 
-/** Admin: one employee + one date evening-style summary (optional project filter). */
+/** Admin / reporting manager: unlock a submitted day so employee can fix and re-submit (incl. past dates). */
+const unsubmitDailyTasksDay = async (req, res, next) => {
+    try {
+        const day = readDay(req.body.date || new Date().toISOString().slice(0, 10));
+        const dayEnd = new Date(day);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+        const assigneeRaw = String(req.body.assignee || "").trim();
+        if (!assigneeRaw || !mongoose.Types.ObjectId.isValid(assigneeRaw)) {
+            fail("Select an employee");
+        }
+        if (!(await canManageAssigneeDay(req.user, assigneeRaw)) && !seesEveryTask(req.user)) {
+            fail("Only admin or reporting manager can reverse submit", 403);
+        }
+
+        const filter = {
+            assignee: assigneeRaw,
+            date: { $gte: day, $lt: dayEnd },
+        };
+        const tasks = await DailyTask.find(filter);
+        if (!tasks.length) fail("No todos found for this employee on this date");
+        if (!tasks.some((row) => row.submitted)) fail("This day is not submitted");
+
+        for (const task of tasks) {
+            task.submitted = false;
+            task.submittedAt = null;
+            await task.save();
+        }
+
+        const who = req.user.name || "Manager";
+        await notify({
+            type: "DAILY_TASK_UNSUBMIT",
+            title: "Daily todos sent back",
+            body: `${who} reversed your submit for ${String(req.body.date || "").slice(0, 10)} — update and submit again`,
+            href: "/dashboard/daily-tasks",
+            actorId: req.user._id,
+            extraUserIds: [assigneeRaw],
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Submit reversed — employee can update and submit again",
+            data: {
+                date: day,
+                assignee: assigneeRaw,
+                unlocked: tasks.length,
+            },
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        next(error);
+    }
+};
+
+/** Admin / RM: one employee + one date evening-style summary (optional project filter). */
 const getDailyTaskDaySummary = async (req, res, next) => {
     try {
-        if (!seesEveryTask(req.user)) {
-            return res.status(403).json({ success: false, message: "Only admin can view evening summary" });
-        }
         const dateRaw = String(req.query.date || "").trim();
         const assignee = String(req.query.assignee || "").trim();
         const project = String(req.query.project || "").trim();
         if (!dateRaw) return res.status(400).json({ success: false, message: "Select a date" });
         if (!assignee || !mongoose.Types.ObjectId.isValid(assignee)) {
             return res.status(400).json({ success: false, message: "Select an employee" });
+        }
+        const allowedSummary = seesEveryTask(req.user)
+            || String(assignee) === String(req.user._id)
+            || await canManageAssigneeDay(req.user, assignee);
+        if (!allowedSummary) {
+            return res.status(403).json({ success: false, message: "You can only view your team's evening summary" });
         }
 
         const day = readDay(dateRaw);
@@ -1256,5 +1330,6 @@ module.exports = {
     deleteDailyTask,
     getDailyTaskProgress,
     submitDailyTasksDay,
+    unsubmitDailyTasksDay,
     getDailyTaskDaySummary,
 };

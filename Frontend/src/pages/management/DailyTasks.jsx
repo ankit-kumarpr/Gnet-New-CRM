@@ -246,7 +246,7 @@ export function DailyTasks() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#26364A]">My daily todos</h1>
           <p className="mt-1 text-sm text-[#718096]">
-            Mark fully / partially complete, then Final submit for the day.
+            Past dates bhi select karke submit kar sakte ho. Galati se submit ho jaye to admin/RM reverse kar sakte hain.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -313,7 +313,7 @@ export function DailyTasks() {
 
       <div className="flex flex-wrap items-end gap-3 rounded-[10px] border border-[#E5EAF1] bg-white p-4 shadow-sm">
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#718096]">Date (past dates OK)</label>
+          <label className="mb-1 block text-xs font-medium text-[#718096]">Date (past dates + submit OK)</label>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-44" />
         </div>
         <div className="flex flex-wrap gap-2 text-xs">

@@ -88,7 +88,7 @@ const { listSales, listPayments, listRevenue } = require("../controllers/sale.co
 const { downloadLeadSample, importLeads, exportLeads } = require("../controllers/leadSheet.controller");
 const { getReportCatalog, getReport, getReportOptions } = require("../controllers/report.controller");
 const { getDashboard } = require("../controllers/dashboard.controller");
-const { getAttendance, punchAttendance, attendanceEmployees } = require("../controllers/attendance.controller");
+const { getAttendance, punchAttendance, attendanceEmployees, adminPunchAttendance } = require("../controllers/attendance.controller");
 const rateLimit = require("express-rate-limit");
 const { registerValidator } = require("../validators/auth.validator");
 const validate = require("../middlewares/validate.middleware");
@@ -146,6 +146,7 @@ const {
     deleteDailyTask,
     getDailyTaskProgress,
     submitDailyTasksDay,
+    unsubmitDailyTasksDay,
     getDailyTaskDaySummary,
 } = require("../controllers/dailyTask.controller");
 const {
@@ -297,6 +298,7 @@ router.get("/reports", checkPermission("VIEW_REPORTS", "MANAGE_REPORTS"), getRep
 router.get("/attendance/employees", checkPermission("VIEW_ATTENDANCE", "VIEW_TEAM_ATTENDANCE", "VIEW_ALL_ATTENDANCE", "VIEW_ATTENDANCE_REPORT", "MANAGE_ATTENDANCE"), attendanceEmployees);
 router.get("/attendance", checkPermission("VIEW_ATTENDANCE", "VIEW_TEAM_ATTENDANCE", "VIEW_ALL_ATTENDANCE", "VIEW_ATTENDANCE_REPORT", "PUNCH_ATTENDANCE", "MANAGE_ATTENDANCE"), getAttendance);
 router.post("/attendance/punch", checkPermission("PUNCH_ATTENDANCE", "MANAGE_ATTENDANCE"), punchLimiter, receiveAttendancePhoto, punchAttendance);
+router.post("/attendance/admin-punch", checkPermission("MANAGE_ATTENDANCE"), adminPunchAttendance);
 
 router.get("/leave-requests/mine", checkPermission("VIEW_LEAVE", "CREATE_LEAVE"), listMine);
 router.get("/leave-requests/balance", checkPermission("VIEW_LEAVE", "CREATE_LEAVE"), myBalance);
@@ -322,12 +324,13 @@ router.get("/notifications", getNotificationFeed);
 router.patch("/notifications/read-all", markAllNotificationsRead);
 router.patch("/notifications/:id/read", markNotificationRead);
 router.get("/daily-tasks/progress", checkPermission("MANAGE_DAILY_TASKS"), getDailyTaskProgress);
-router.get("/daily-tasks/day-summary", checkPermission("MANAGE_DAILY_TASKS"), getDailyTaskDaySummary);
+router.get("/daily-tasks/day-summary", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyTaskDaySummary);
 router.get("/daily-tasks/export", checkPermission("VIEW_DAILY_TASKS", "MANAGE_DAILY_TASKS"), exportDailyTasks);
 router.get("/daily-tasks/details/:id", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "DELETE_DAILY_TASKS", "MANAGE_DAILY_TASKS"), getDailyTaskById);
 router.patch("/daily-tasks/update/:id", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), updateDailyTask);
 router.patch("/daily-tasks/:id/status", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), updateDailyTaskStatus);
 router.post("/daily-tasks/submit-day", checkPermission("VIEW_DAILY_TASKS", "CREATE_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), submitDailyTasksDay);
+router.post("/daily-tasks/unsubmit-day", checkPermission("VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"), unsubmitDailyTasksDay);
 router.delete("/daily-tasks/:id", checkPermission("VIEW_DAILY_TASKS", "DELETE_DAILY_TASKS", "MANAGE_DAILY_TASKS"), deleteDailyTask);
 
 router.post("/tickets/create", checkPermission("CREATE_TICKETS", "MANAGE_TICKETS"), receiveTicketFile, createTicket);

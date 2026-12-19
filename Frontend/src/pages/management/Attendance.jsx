@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Button } from "../../components/ui/Button";
 import api from "../../services/api";
-import { formatDateTime } from "./leadOptions";
+import { formatTime12 } from "./leadOptions";
 
-const shotTime = (shot) => (shot?.at ? formatDateTime(shot.at) : "—");
+const shotTime = (shot) => (shot?.at ? formatTime12(shot.at) : "—");
 
 export function Attendance() {
   const [payload, setPayload] = useState(null);

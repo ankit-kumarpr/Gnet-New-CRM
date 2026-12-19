@@ -28,3 +28,10 @@ export const statusLabel = (status) => {
 export const useCanSeeTodoReports = (user, hasPermission) => (
   String(user?.userType || "").toUpperCase() === "ADMIN" || hasPermission("MANAGE_DAILY_TASKS")
 );
+
+export const useCanSeeEveningSummary = (user, hasPermission) => (
+  String(user?.userType || "").toUpperCase() === "ADMIN"
+  || hasPermission("MANAGE_DAILY_TASKS")
+  || hasPermission("EDIT_DAILY_TASKS")
+  || hasPermission("VIEW_DAILY_TASKS")
+);

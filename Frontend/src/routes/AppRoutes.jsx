@@ -163,7 +163,7 @@ export const AppRoutes = () => {
         <Route path="urgent-work/:id" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.urgent}><UrgentWorkView /></RoleRoute></LazyPage>} />
         <Route path="daily-tasks" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={P.dailyTasks}><DailyTasks /></RoleRoute></LazyPage>} />
         <Route path="todo-list-report" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><DailyTodoListReport /></RoleRoute></LazyPage>} />
-        <Route path="todo-evening-summary" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoEveningSummaryReport /></RoleRoute></LazyPage>} />
+        <Route path="todo-evening-summary" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["VIEW_DAILY_TASKS", "EDIT_DAILY_TASKS", "MANAGE_DAILY_TASKS"]}><TodoEveningSummaryReport /></RoleRoute></LazyPage>} />
         <Route path="todo-progress-project" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoProgressByProjectReport /></RoleRoute></LazyPage>} />
         <Route path="todo-progress-employee" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoProgressByEmployeeReport /></RoleRoute></LazyPage>} />
         <Route path="todo-progress-department" element={<LazyPage><RoleRoute allowedRoles={["ADMIN", "EMPLOYEE"]} permissionsNeeded={["MANAGE_DAILY_TASKS"]}><TodoProgressByDepartmentReport /></RoleRoute></LazyPage>} />
